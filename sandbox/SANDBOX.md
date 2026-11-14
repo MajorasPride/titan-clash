@@ -23,6 +23,20 @@ On screen during the fight: only the **⚙ SANDBOX** button (top left) and a sma
 Feedback is the most important part. After every sandbox test, Claude asks the feedback questions from the Game Plan ("Feedback questions": the core set plus the set for what was built) and logs the answers here before anything moves into the game.
 
 ## Sandbox log (newest first)
+### Sandbox 34 (Nov 14, 2026, T056): NEON CITY LOOK PASS (Pacific Rim night + Japanese)
+Status: **testing** (he reviews at T057). Built by Opus on top of Sandbox 33 (T052) with the T072 voice cast merged in (T051 + T061 + T052 + T072). Code: `src/35-neon-city.js` and `src/35-neon-city-data.js` (made by `tools/neon_city_kit.js`; their own files; hooks only render, makeCity, ckPick, updateProps, propsBlast, updateFX and the ⚙ menu). Build tag: 34.
+- His words: "city is looking a little bright aint it? I like it more dark"; 2nd reference: early-2000s night Shinjuku racing-game street. Builds ON TOP of T061: uses its night and titan glow as they are, adds no lights, never brightens the scene.
+- **DARKER KIT:** at NIGHT the city kit walls, roofs, roads and street pieces are drawn darker (CITY DARKNESS slider, default 60%). Only while drawing, like T061.
+- **SIGNS:** every kit building gets made-up signs (vertical kanji / katakana signs, a lit shop sign over the doors, roof billboards on tall buildings, a station name board on the station). Made-up brands only (RAIJIN RAMEN, KAIJU-PROOF INSURANCE, らーめん, 居酒屋, 電気街 ...). On a damaged building they flicker and sputter.
+- **LANE LIGHTS:** glowing dashed yellow centre lines and dim edge lines on the streets near the fight.
+- **3 NEW BUILDING TYPES (9 in all):** STATION HALL (big low roof, clock tower, sign board), PAGODA SHOP (five roofs, red lantern trim), ALLEY STACK (narrow stack of tiny shops, awnings, AC units, outside stair). Each has intact, damaged, rubble and pre-broken chunks + hitboxes, same format as the Blender kit.
+- **STREET PIECES:** 4 shrines in open lots (each with a torii and two stone lanterns), more torii gates over streets near the plaza, 16 red lantern strings over the narrow streets, 14 parked kei cars. Torii, stone lanterns and kei cars can be picked up and thrown (torii 38 throw damage, stone lantern 24, kei car = car). Shrines and lantern strings get knocked flying when a titan walks through them; torii and stone lanterns tip over.
+- **RIVER PIECES:** bridges (two spans) where streets cross the river, up to 4; a titan walking through knocks the spans off. A dam with a lit name board (ネオンダム NEON DAM) where the river leaves the city.
+- ⚙ section **NEON CITY (SANDBOX 34)**: NEON CITY LOOK ↻ (off = the Sandbox 33 city, for before/after), SIGNS, LANE LIGHTS, STREET PIECES ↻, CITY DARKNESS slider.
+- Tests (headless, `tools/neon_city_test.js`, PC and phone size): 9 kit types in the city; about 210 signs; about 2,400 lane light pieces; street and river pieces placed; no new lights; kit walls darker (same frame); whole picture no brighter than Sandbox 33; shrine, lantern string and bridge break when walked through; a torii can be picked up and thrown; a new building type goes damaged then rubble; menu; no page errors. Not hand-played; frame rate on a real phone not checked.
+- Not done (copy from PC): the ToxSam / Polygonal Mind models, Poly Haven HDRIs and Kenney UI pack were not used; the pieces are our own, made in code.
+- **Feedback questions for this test:** Dark enough, or darker? Too many signs or too few? Do the lane lights help or distract? Do the shrines, torii and lanterns feel right for Neon City? Should bridges and the dam take damage from beams too?
+
 ### Sandbox 33 (Nov 14, 2026, T052): WORLDROOT'S OWN MOVES + HURT LIMBS GET WEAKER
 Status: **testing** (he reviews at T057). Built by Opus on top of Sandbox 32 (T061). Code: `src/33-worldroot-kit.js` and `src/34-limb-weakness.js` (their own files; hooks only FP.takeHit, FP.startAtk, FP.update, v8AI, v8UltUpdate and the ⚙ menu). Build tag: 33.
 - His answers: Q055 "Yes, rebuild his moves" and Q056 "Yes, hurt limbs get weaker. And have the have recovery unless on realstic mode."
