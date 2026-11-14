@@ -83,7 +83,7 @@ function gfsRoar(f,k){ if(!GFS.roars||!f||!f.kaiju||!gfsOk()||!Snd.thr('gfsRoar'
   if(this.kaiju&&(id==='ultimate'||id==='super'||(M&&(M.dur>=1.1||M.beam))||(this.F&&id===this.F.K))) gfsRoar(this,id==='ultimate'?1.4:1);
   if(!this.kaiju&&GFS.mech&&(id==='ultimate'||id==='super')) { gfsMech.servo(1.4); }
   if(id==='ultimate'){ const mine=this===game.p;
-   if(this.def.id==='ragnavox') gfsSay('ult_chorus',.2,true); else if(mine) gfsSay(Math.random()<.5?'ult_go':'ult_finish',.15,true);
+   if(this.def.id==='ragnavox') gfsSay('ult_chorus',.2,true,{silent:GFS.ultText}); else if(mine) gfsSay(Math.random()<.5?'ult_go':'ult_finish',.15,true,{silent:GFS.ultText}); // T072: text only (his rule)
    setTimeout(()=>gfsSay(GFS.old?'old_ult':'news_ult',.2),1900); } }catch(_){} return r; }; }
 
 // ---- 4: mech servo + footstep clank ----
@@ -96,38 +96,127 @@ const gfsMech={ servo(k){ gfsTone('sawtooth',180,520,.28*k,.05*k); gfsTone('squa
    if(this.onGround&&mv>.25){ this._gfsStep=(this._gfsStep==null?.3:this._gfsStep)-dt*(.8+mv*1.1); if(this._gfsStep<=0){ this._gfsStep=.55; gfsMech.clank(.7*near); GFS.n.steps++; } } } return r; }; }
 
 // ---- 5 + 6: voice lines (decoded once from 29-sound-data.js) + captions ----
-const GFS_WHO={news_open:'CH7 NEWS',news_hit:'CH7 NEWS',news_ult:'CH7 NEWS',news_ko:'CH7 NEWS',cit_run:'CITIZEN',cit_car:'CITIZEN',cit_robot:'CITIZEN',ult_go:'',ult_finish:'',ult_chorus:'RAGNAVOX',old_open:'NEWSREEL',old_hit:'NEWSREEL',old_ult:'NEWSREEL',old_ko:'NEWSREEL'};
+// T072 (Nov 13, 2026) VOICE CAST: every line has a channel, so a titan's bark never waits for the news and the crowd never
+// talks over the announcer. Each channel has its own caption line. Toggles: NEWS, CROWDS, TITAN VOICES, JAPANESE LINES.
+// KAIJU subtitle rule (his story rule): mechs can't understand monsters, so a kaiju's words get a subtitle only when YOU play
+// that kaiju, when ASHVIN (psychic twins) is in the fight, or when it is WORLDROOT. Otherwise you only hear the monster.
+// His rule: ultimate intro and landed lines stay TEXT ONLY, so nothing speaks during an ultimate (the T054 'Ultimate!' callouts are caption-only now).
+Object.assign(GFS,{news:true, crowds:true, titans:true, ja:true, vvol:1, vg:null, busy:{}});
+const GFS_CAST={ // key prefix: [caption name, colour, channel, toggle]
+ news_:['CH7 NEWS','#ffd43b','news','news'], old_:['NEWSREEL','#e8d9a8','news','news'], jp_rep:['CH7 現場 REPORTER','#ffd43b','news','news'],
+ pa_:['STATION PA 構内放送','#9fffb0','pa','news'], cit_:['CITIZEN','#7fd4ff','crowd','crowds'], cr_:['CROWD','#7fd4ff','crowd','crowds'],
+ an_:['','#ff6b5a','an',null], ult_:['','#ff6b5a','an',null],
+ va_:['VALOR · COMMS','#8fc8ff','t','titans'], as_:['ASHVIN SUN · COMMS','#ffc94d','t','titans'], mo_:['ASHVIN MOON · COMMS','#d58bff','t','titans'], ra_:['RAIKOU · COMMS','#ff8f8f','t','titans'],
+ if_:['INFERNOTH','#ff6a2c','t','titans'], rg_:['RAGNAVOX','#7dff9a','t','titans'], vm_:['VOIDMAW','#b48cff','t','titans'], wr_:['WORLDROOT','#9ed36a','t','titans']};
+function gfsCast(key){ for(const k in GFS_CAST) if(key.startsWith(k)) return GFS_CAST[k]; return ['','#fff','news',null]; }
+// (29-sound-data.js loads after this file, so nothing here touches GFS_VOX until the game runs)
+const GFS_KAIJU_V={if_:1,rg_:1,vm_:1,wr_:1};
+function gfsIsJa(key){ return typeof GFS_VOX!=='undefined'&&GFS_VOX[key]&&!!GFS_VOX[key].ja; }
+function gfsAllowed(key){ const c=gfsCast(key); if(c[3]&&!GFS[c[3]]) return false; if(gfsIsJa(key)&&!GFS.ja) return false; return true; }
 function gfsDecode(key){ if(GFS.buf[key]||typeof GFS_VOX==='undefined'||!GFS_VOX[key]||!gfsOk()) return Promise.resolve(GFS.buf[key]||null);
  try{ const b=atob(GFS_VOX[key].a), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
   return new Promise(res=>{ try{ const p=Snd.ctx.decodeAudioData(u.buffer,x=>{ GFS.buf[key]=x; res(x); },()=>res(null)); if(p&&p.catch) p.catch(()=>res(null)); }catch(_){ res(null); } }); }catch(_){ return Promise.resolve(null); } }
-function gfsCaption(key){ if(typeof GFS_VOX==='undefined'||!GFS_VOX[key]) return; let d=el('gfsCap'); if(!d){ d=document.createElement('div'); d.id='gfsCap';
-  d.style.cssText="position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:18;max-width:80vw;text-align:center;font:600 14px/1.3 Rajdhani,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;transition:opacity .4s;opacity:0"; document.body.appendChild(d); }
- const w=GFS_WHO[key]; d.innerHTML=(w?`<b style="font-family:'Russo One';font-size:10px;letter-spacing:2px;color:${key.startsWith('old')?'#e8d9a8':key.startsWith('news')?'#ffd43b':'#7fd4ff'}">${w}</b> `:'')+GFS_VOX[key].t.replace(/</g,'&lt;'); d.style.opacity='1';
- clearTimeout(d._t); d._t=setTimeout(()=>d.style.opacity='0',2600); }
-function gfsSay(key,delay,force){ if(!GFS.voices||game.mode!=='match') return false; const now=performance.now();
- if(!force&&(now<GFS.busyT||now-(GFS.lastV[key]||-1e9)<12000)) return false; GFS.lastV[key]=now; GFS.busyT=now+4000;
- setTimeout(()=>{ if(!GFS.voices||game.mode!=='match') return; gfsCaption(key); GFS.n.voices++; GFS.n.lastVoice=key;
-  gfsDecode(key).then(buf=>{ const out=gfsBus(); if(!buf||!out) return; try{ const s=Snd.ctx.createBufferSource(), g=Snd.ctx.createGain(); g.gain.value=1.1; s.buffer=buf; s.connect(g); g.connect(out); s.start(); GFS.busyT=performance.now()+buf.duration*1000+600; }catch(_){} }); },(delay||0)*1000);
+function gfsVBus(){ const g=gfsBus(); if(!g) return null; if(!GFS.vg){ try{ GFS.vg=Snd.ctx.createGain(); GFS.vg.connect(g); }catch(_){ return null; } } GFS.vg.gain.value=GFS.vvol; return GFS.vg; }
+const GFS_CAPY={news:92,crowd:66,pa:92,an:150,t:120};
+function gfsCaption(key,opt){ if(typeof GFS_VOX==='undefined'||!GFS_VOX[key]) return; const c=gfsCast(key), ch=c[2], id='gfsCap'+(ch==='news'?'':'_'+ch); let d=el(id);
+ if(!d){ d=document.createElement('div'); d.id=id;
+  d.style.cssText=`position:fixed;left:50%;bottom:${GFS_CAPY[ch]||92}px;transform:translateX(-50%);z-index:18;max-width:80vw;text-align:center;font:600 ${ch==='crowd'?12:14}px/1.3 Rajdhani,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;transition:opacity .4s;opacity:0`; document.body.appendChild(d); }
+ const V=GFS_VOX[key], w=(opt&&opt.who)||(key==='ult_chorus'?'RAGNAVOX':c[0]), esc=t=>t.replace(/</g,'&lt;');
+ d.innerHTML=(w?`<b style="font-family:'Russo One';font-size:10px;letter-spacing:2px;color:${c[1]}">${esc(w)}</b> `:'')+(V.ja?`<span style="opacity:.75">${esc(V.ja)}</span><br>`:'')+esc(V.t); d.style.opacity='1';
+ clearTimeout(d._t); d._t=setTimeout(()=>d.style.opacity='0',2600+(V.ja?900:0)); }
+// gfsSay(key, delay, force, opt): opt.gain, opt.sub (false = no caption), opt.silent (caption only), opt.any (play outside a match: sampler)
+function gfsSay(key,delay,force,opt){ opt=opt||{}; if(!GFS.voices&&!opt.any) return false; if(!opt.any&&(game.mode!=='match'||!gfsAllowed(key))) return false;
+ if(typeof GFS_VOX==='undefined'||!GFS_VOX[key]) return false; const now=performance.now(), ch=gfsCast(key)[2], bk=ch==='t'&&opt.ch?opt.ch:ch;
+ if(!force&&(now<(GFS.busy[bk]||0)||now-(GFS.lastV[key]||-1e9)<12000)) return false; GFS.lastV[key]=now; GFS.busy[bk]=now+4000; GFS.busyT=GFS.busy.news||0;
+ const tok=game.token; // a line queued in one fight never plays in the next
+ setTimeout(()=>{ if(!opt.any&&(!GFS.voices||game.mode!=='match'||tok!==game.token)) return; if(opt.sub!==false) gfsCaption(key,opt); GFS.n.voices++; GFS.n.lastVoice=key; GFS.n.byCh=GFS.n.byCh||{}; GFS.n.byCh[ch]=(GFS.n.byCh[ch]||0)+1;
+  if(opt.silent) return; gfsDecode(key).then(buf=>{ const out=gfsVBus(); if(!buf||!out) return; try{ const s=Snd.ctx.createBufferSource(), g=Snd.ctx.createGain(); g.gain.value=opt.gain||(ch==='crowd'?.6:1.1); s.buffer=buf; s.connect(g); g.connect(out); s.start(); GFS.busy[bk]=performance.now()+buf.duration*1000+600; GFS.n.played=(GFS.n.played||0)+1; }catch(_){} }); },(delay||0)*1000);
  return true; }
-// round start: the news opens (or the newsreel), kaiju roar at each other
-{ const oSR=startRound; startRound=function(){ const r=oSR.apply(this,arguments); try{ GFS.busyT=0;
-  setTimeout(()=>{ if(game.mode!=='match') return; gfsSay(GFS.old?'old_open':'news_open',0,true); [game.p,game.e].forEach((f,i)=>f&&f.kaiju&&setTimeout(()=>gfsRoar(f,1),400+i*900)); },900); }catch(_){} return r; }; }
-// citizens: buildings coming down, cars getting crushed
-{ const oC=Snd.crumble; Snd.crumble=function(){ const r=oC.apply(this,arguments); if(game.mode==='match'&&Math.random()<.3) gfsSay(Math.random()<.5?'cit_run':'cit_robot',.3); return r; }; }
-{ const oC=Snd.crunch; Snd.crunch=function(){ const r=oC.apply(this,arguments); if(game.mode==='match'&&Math.random()<.4) gfsSay('cit_car',.2); return r; }; }
+const gfsPickOne=a=>a[Math.floor(Math.random()*a.length)];
+function gfsSayAny(keys,delay,force,opt){ const ok=keys.filter(k=>gfsAllowed(k)&&typeof GFS_VOX!=='undefined'&&GFS_VOX[k]); return ok.length?gfsSay(gfsPickOne(ok),delay,force,opt):false; }
+
+// ---- 7 (T072): titan barks: hit, dodge, low health, taunt, win. Ultimates stay text-only. ----
+const GFS_BARK={
+ valor:{hit:['va_hit'],dodge:['va_dodge'],low:['va_low'],taunt:['va_taunt'],win:['va_win']},
+ ashvin:{hit:['as_hit','mo_hit'],dodge:['as_dodge'],low:['mo_low'],taunt:['mo_taunt'],win:['as_win']},   // Sun twin fiery, Moon twin calm
+ raikou:{hit:['ra_hit'],dodge:['ra_dodge'],low:['ra_low'],taunt:['ra_taunt'],win:['ra_win']},
+ infernoth:{hit:['if_hit'],low:['if_low'],taunt:['if_taunt'],win:['if_win']},
+ ragnavox:{hit:['rg_hit'],low:['rg_low'],taunt:['rg_taunt'],win:['rg_win']},
+ voidmaw:{hit:['vm_hit'],low:['vm_low'],taunt:['vm_taunt'],win:['vm_win']},
+ worldroot:{hit:['wr_hit'],low:['wr_low'],taunt:['wr_taunt'],win:['wr_win']}};
+// can the player read this kaiju's words? (his story rule)
+function gfsKaijuSub(f){ if(!f||!f.def) return true; const id=f.def.id; if(id==='worldroot'||f===game.p) return true; if(game.vs2&&f===game.e) return true;
+ return [game.p,game.e].some(x=>x&&x.def&&x.def.id==='ashvin'); }
+function gfsUltBusy(f){ return (typeof CINE!=='undefined'&&CINE.on)||[game.p,game.e].some(x=>x&&x.atk&&x.atk.id==='ultimate'); }
+function gfsBark(f,what,chance,delay){ if(!GFS.titans||!f||!f.def||f.dead&&what!=='win'||gfsUltBusy(f)) return false; if(chance!=null&&Math.random()>chance) return false;
+ const B=GFS_BARK[f.def.id], L=B&&B[what]; if(!L) return false; const key=gfsPickOne(L), mon=!!GFS_KAIJU_V[key.slice(0,3)];
+ return gfsSay(key,delay||0,what==='win'||what==='low',{ch:'t'+(f===game.p?0:1),sub:mon?gfsKaijuSub(f):true,gain:f===game.p?1.15:.95}); }
+{ const oTH=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){ const hp0=this.hp, live=!this.dead&&!this.hidden; const r=oTH.call(this,src,dmg,kb,launch,cont,dir);
+  try{ if(!live||game.mode!=='match'||!this.def) return r; const mx=this.def.hp||100, lost=hp0-this.hp;
+   if(this.hp>0&&hp0>=mx*.25&&this.hp<mx*.25){ gfsBark(this,'low',null,.3); if(Math.random()<.6) gfsSay('news_low',2.2); }
+   else if(!cont&&lost>0&&src&&src!==HZ&&src.def&&src!==this&&!this.blocking&&lost>=mx*.03) gfsBark(src,'hit',.35,.15);
+  }catch(_){} return r; }; }
+{ const oR=FP.startRoll; FP.startRoll=function(mx,mz){ const r=oR.apply(this,arguments); try{ if(game.mode==='match'&&game.state==='fight') gfsBark(this,'dodge',.4); }catch(_){} return r; }; }
+
+// ultimates: the T054 spoken callouts become caption-only (his text-only rule)
+GFS.ultText=true;
+
+// round start: announcer, then the news opens (English anchor, then the Japanese street reporter), kaiju roar, one titan taunts
+{ const oSR=startRound; startRound=function(){ const r=oSR.apply(this,arguments); try{ GFS.busy={}; GFS.busyT=0; const R=game.round||1, fin=R>=3||(game.need>1&&game.wins&&game.wins[0]===game.need-1&&game.wins[1]===game.need-1);
+  setTimeout(()=>gfsSay(fin?'an_r3':R===2?'an_r2':'an_r1',0,true),350);
+  setTimeout(()=>{ if(game.mode!=='match') return;
+   if(R===1){ gfsSay(GFS.old?'old_open':'news_open',0,true); if(!GFS.old) gfsSay('jp_rep1',4.6); }
+   else gfsSay(GFS.old?'old_hit':(fin?'news_r3':'news_r2'),0,true);
+   [game.p,game.e].forEach((f,i)=>f&&f.kaiju&&setTimeout(()=>gfsRoar(f,1),400+i*900));
+   const tf=[game.p,game.e].filter(Boolean); if(tf.length) gfsBark(gfsPickOne(tf),'taunt',null,2.4);
+   if(typeof WTH!=='undefined'&&WTH.on&&WTH.cur&&!/clear/.test(WTH.cur)&&Math.random()<.5) gfsSay(Math.random()<.5?'news_wx':'pa_storm',9); },2200); }catch(_){} return r; }; }
+// K.O. / time: announcer; between rounds the station PA tells people to stay away from windows
+{ const oER=endRound; endRound=function(loser,label){ const st=game.state; const r=oER.apply(this,arguments); try{ if(st==='fight'&&game.state==='ko'){
+  gfsSay(label==='TIME!'?'an_time':'an_ko',.2,true);
+  if(game.wins[0]<game.need&&game.wins[1]<game.need) gfsSay('pa_round',2.2,true); } }catch(_){} return r; }; }
+// match over: winner barks, announcer, the Japanese reporter calls it
+{ const oMO=matchOver; matchOver=function(won){ const r=oMO.apply(this,arguments); try{ const w=game.winner;
+  gfsSay('an_win',.4,true); if(w) gfsBark(w,'win',null,1.6); if(!GFS.old) gfsSay('jp_rep5',3.6,true); }catch(_){} return r; }; }
+// disasters: news + station PA
+{ const oDS=disStage; disStage=function(n,quiet){ const r=oDS.apply(this,arguments); try{ if(!quiet&&game.mode==='match'){
+  if(n===1){ gfsSay('news_wx',1); gfsSay('pa_storm',4); } else if(n===2){ gfsSay('news_storm',1); gfsSay('pa_evac',4); } else if(n===3){ gfsSay('news_evac',1); } else if(n>=4){ gfsSay('pa_power',1.5,true); } } }catch(_){} return r; }; }
+// big hits: the news crew (English or the Japanese reporter)
+{ const oTH=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){ const hp0=this.hp; const r=oTH.call(this,src,dmg,kb,launch,cont,dir);
+  try{ if(!cont&&game.mode==='match'&&!GFS.old&&hp0-this.hp>0&&(kb>=60||launch>=20)&&Math.random()<.25) gfsSay(this.kaiju?'jp_rep3':'jp_rep4',.8); }catch(_){} return r; }; }
+// citizens + crowds: buildings coming down, cars getting crushed (quieter, random, English and Japanese)
+const GFS_CROWD=['cit_run','cit_robot','cr_e1','cr_e2','cr_e3','cr_e4','cr_e5','cr_e6','cr_e7','cr_e8','cr_e9','cr_j1','cr_j2','cr_j3','cr_j4'];
+{ const oC=Snd.crumble; Snd.crumble=function(){ const r=oC.apply(this,arguments); if(game.mode==='match'){ const x=Math.random(); if(x<.35) gfsSayAny(GFS_CROWD,.3); else if(x<.45) gfsSay(GFS.old?'old_hit':'news_bldg',.5); else if(x<.52&&!GFS.old) gfsSay('jp_rep2',.5); } return r; }; }
+{ const oC=Snd.crunch; Snd.crunch=function(){ const r=oC.apply(this,arguments); if(game.mode==='match'&&Math.random()<.4) gfsSayAny(['cit_car','cr_e2','cr_e6','cr_j4'],.2); return r; }; }
+// the odd taunt in a quiet moment
+{ const oUp=FP.update; FP.update=function(dt,inp,opp){ const r=oUp.call(this,dt,inp,opp); try{ if(game.mode==='match'&&game.state==='fight'&&dt>0&&!this.atk&&Math.random()<dt/22) gfsBark(this,'taunt'); }catch(_){} return r; }; }
+
+// VOICE SAMPLER: plays each voice once, outside the toggles
+const GFS_SAMPLER=[['CH7 ANCHOR','news_open'],['JP REPORTER','jp_rep1'],['STATION PA','pa_evac'],['CROWD EN','cr_e4'],['CROWD JP','cr_j3'],['ANNOUNCER','an_r1'],
+ ['VALOR','va_taunt'],['ASHVIN SUN','as_hit'],['ASHVIN MOON','mo_taunt'],['RAIKOU','ra_taunt'],['INFERNOTH','if_taunt'],['RAGNAVOX','rg_taunt'],['VOIDMAW','vm_taunt'],['WORLDROOT','wr_taunt'],['NEWSREEL','old_open']];
+function gfsSample(key){ if(Snd.init) Snd.init(); GFS.lastV[key]=0; return gfsSay(key,0,true,{any:true}); }
 
 // ---- ⚙ menu: GAME FEEL + SOUND (SANDBOX 29) ----
+const GFSV=[['NEWS','news'],['CROWDS','crowds'],['TITAN VOICES','titans'],['JAPANESE LINES','ja']];
 const GFSS=[['IMPACT SOUNDS','impact'],['DEBRIS','debris'],['ROARS','roars'],['MECH SOUNDS','mech'],['VOICES','voices'],['OLD SCHOOL NEWSCASTER','old']];
 function gfsUI(){ const m=el('sbMenu'); if(!m||m.querySelector('[data-gfs]')) return; const kit=el('sbKit'); if(!kit) return;
  const d=document.createElement('div'); d.className='sec';
  d.innerHTML=`<div class="lbl">GAME FEEL + SOUND (SANDBOX 29) — hits, debris, roars, mech sounds, voices</div><div class="row">${GFSS.map((c,i)=>`<button data-gfs="${i}">${c[0]}</button>`).join('')}<button data-gfs="test">▶ TEST</button></div>
- <div class="row" style="align-items:center;margin-top:6px"><span class="lbl" style="margin:0">VOLUME</span><input data-gfsvol type="range" min="0" max="100" value="${Math.round(GFS.vol*100)}" style="flex:1;accent-color:#7fd4ff"></div>`;
+ <div class="row" style="align-items:center;margin-top:6px"><span class="lbl" style="margin:0">VOLUME</span><input data-gfsvol type="range" min="0" max="100" value="${Math.round(GFS.vol*100)}" style="flex:1;accent-color:#7fd4ff"></div>
+ <div class="lbl" style="margin-top:8px">VOICE CAST (T072) — news, crowds, titan voices, Japanese lines</div><div class="row">${GFSV.map((c,i)=>`<button data-gfsv="${i}">${c[0]}</button>`).join('')}</div>
+ <div class="row" style="align-items:center;margin-top:6px"><span class="lbl" style="margin:0">VOICES</span><input data-gfsvv type="range" min="0" max="150" value="${Math.round(GFS.vvol*100)}" style="flex:1;accent-color:#ffd43b"></div>
+ <div class="lbl" style="margin-top:6px">VOICE SAMPLER — tap to hear each voice once</div><div class="row" style="flex-wrap:wrap">${GFS_SAMPLER.map((c,i)=>`<button data-gfsp="${i}">▶ ${c[0]}</button>`).join('')}</div>
+ <div class="lbl" style="margin-top:5px;opacity:.75">Voices: Kokoro TTS (Kokoro-82M, Apache 2.0; kokoro-onnx, MIT; misaki Japanese phonemes, Apache 2.0). Monster filters: our own.</div>`;
  kit.closest('.sec').parentNode.insertBefore(d,kit.closest('.sec'));
  d.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(!b) return; e.preventDefault(); e.stopPropagation();
+  if(b.dataset.gfsp!=null){ const c=GFS_SAMPLER[+b.dataset.gfsp]; if(c) gfsSample(c[1]); return; }
+  if(b.dataset.gfsv!=null){ const c=GFSV[+b.dataset.gfsv]; GFS[c[1]]=!GFS[c[1]]; toast(c[0]+': '+(GFS[c[1]]?'ON':'OFF'),'#ffd43b',800); gfsSync(); return; }
   if(b.dataset.gfs==='test'){ gfsTest(); return; }
   const c=GFSS[+b.dataset.gfs]; GFS[c[1]]=!GFS[c[1]]; toast(c[0]+': '+(GFS[c[1]]?'ON':'OFF'),'#7fd4ff',800); gfsSync(); });
- d.querySelector('[data-gfsvol]').addEventListener('input',e=>{ GFS.vol=+e.target.value/100; if(GFS.g) GFS.g.gain.value=GFS.vol; }); }
+ d.querySelector('[data-gfsvol]').addEventListener('input',e=>{ GFS.vol=+e.target.value/100; if(GFS.g) GFS.g.gain.value=GFS.vol; });
+ d.querySelector('[data-gfsvv]').addEventListener('input',e=>{ GFS.vvol=+e.target.value/100; if(GFS.vg) GFS.vg.gain.value=GFS.vvol; }); }
 function gfsSync(){ document.querySelectorAll('#sbMenu [data-gfs]').forEach(b=>{ const c=GFSS[+b.dataset.gfs]; if(c) b.classList.toggle('on',!!GFS[c[1]]); }); }
+function gfsSyncV(){ document.querySelectorAll('#sbMenu [data-gfsv]').forEach(b=>{ const c=GFSV[+b.dataset.gfsv]; if(c) b.classList.toggle('on',!!GFS[c[1]]); }); }
+{ const o=gfsSync; gfsSync=function(){ o(); gfsSyncV(); }; }
 // ▶ TEST: one of each so they can be heard side by side
 function gfsTest(){ if(Snd.init) Snd.init(); const seq=[()=>GFS_SND.clang(1),()=>GFS_SND.flesh(1),()=>GFS_SND.slash(1),()=>GFS_SND.energy(1),()=>GFS_SND.guard(1),()=>gfsMech.clank(1),()=>gfsMech.servo(1)];
  seq.forEach((f,i)=>setTimeout(f,i*450)); const k=[game.p,game.e].find(f=>f&&f.kaiju); if(k) setTimeout(()=>{ Snd.last['gfsRoar'+(k===game.p?0:1)]=0; gfsRoar(k,1); },seq.length*450+200);
