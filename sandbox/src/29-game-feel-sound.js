@@ -106,7 +106,7 @@ const GFS_CAST={ // key prefix: [caption name, colour, channel, toggle]
  news_:['CH7 NEWS','#ffd43b','news','news'], old_:['NEWSREEL','#e8d9a8','news','news'], jp_rep:['CH7 現場 REPORTER','#ffd43b','news','news'],
  pa_:['STATION PA 構内放送','#9fffb0','pa','news'], cit_:['CITIZEN','#7fd4ff','crowd','crowds'], cr_:['CROWD','#7fd4ff','crowd','crowds'],
  an_:['','#ff6b5a','an',null], ult_:['','#ff6b5a','an',null],
- va_:['VALOR · COMMS','#8fc8ff','t','titans'], as_:['ASHVIN SUN · COMMS','#ffc94d','t','titans'], mo_:['ASHVIN MOON · COMMS','#d58bff','t','titans'], ra_:['RAIKOU · COMMS','#ff8f8f','t','titans'],
+ va_:['VALOR · COMMS','#8fc8ff','t','titans'], vb_:['VALOR','#8fc8ff','t','titans'], sb_:['ASHVIN SUN','#ffc94d','t','titans'], mb_:['ASHVIN MOON','#d58bff','t','titans'], rb_:['RAIKOU','#ff8f8f','t','titans'], as_:['ASHVIN SUN · COMMS','#ffc94d','t','titans'], mo_:['ASHVIN MOON · COMMS','#d58bff','t','titans'], ra_:['RAIKOU · COMMS','#ff8f8f','t','titans'],
  if_:['INFERNOTH','#ff6a2c','t','titans'], rg_:['RAGNAVOX','#7dff9a','t','titans'], vm_:['VOIDMAW','#b48cff','t','titans'], wr_:['WORLDROOT','#9ed36a','t','titans']};
 function gfsCast(key){ for(const k in GFS_CAST) if(key.startsWith(k)) return GFS_CAST[k]; return ['','#fff','news',null]; }
 // (29-sound-data.js loads after this file, so nothing here touches GFS_VOX until the game runs)
@@ -136,10 +136,12 @@ const gfsPickOne=a=>a[Math.floor(Math.random()*a.length)];
 function gfsSayAny(keys,delay,force,opt){ const ok=keys.filter(k=>gfsAllowed(k)&&typeof GFS_VOX!=='undefined'&&GFS_VOX[k]); return ok.length?gfsSay(gfsPickOne(ok),delay,force,opt):false; }
 
 // ---- 7 (T072): titan barks: hit, dodge, low health, taunt, win. Ultimates stay text-only. ----
+// Mechs (his words "And mechs"): each mech is a talking robot (vb_/sb_/mb_/rb_, metallic robot filter, subtitles always on)
+// plus its pilot's cockpit-radio comms (va_/as_/mo_/ra_); a bark picks from both.
 const GFS_BARK={
- valor:{hit:['va_hit'],dodge:['va_dodge'],low:['va_low'],taunt:['va_taunt'],win:['va_win']},
- ashvin:{hit:['as_hit','mo_hit'],dodge:['as_dodge'],low:['mo_low'],taunt:['mo_taunt'],win:['as_win']},   // Sun twin fiery, Moon twin calm
- raikou:{hit:['ra_hit'],dodge:['ra_dodge'],low:['ra_low'],taunt:['ra_taunt'],win:['ra_win']},
+ valor:{hit:['va_hit','vb_hit'],dodge:['va_dodge'],low:['va_low','vb_low'],taunt:['va_taunt','vb_taunt'],win:['va_win','vb_win']},
+ ashvin:{hit:['as_hit','mo_hit','sb_hit'],dodge:['as_dodge'],low:['mo_low','mb_low'],taunt:['mo_taunt','sb_taunt'],win:['as_win','mb_win']},   // Sun twin fiery, Moon twin calm
+ raikou:{hit:['ra_hit','rb_hit'],dodge:['ra_dodge'],low:['ra_low','rb_low'],taunt:['ra_taunt','rb_taunt'],win:['ra_win','rb_win']},
  infernoth:{hit:['if_hit'],low:['if_low'],taunt:['if_taunt'],win:['if_win']},
  ragnavox:{hit:['rg_hit'],low:['rg_low'],taunt:['rg_taunt'],win:['rg_win']},
  voidmaw:{hit:['vm_hit'],low:['vm_low'],taunt:['vm_taunt'],win:['vm_win']},
@@ -192,7 +194,7 @@ const GFS_CROWD=['cit_run','cit_robot','cr_e1','cr_e2','cr_e3','cr_e4','cr_e5','
 
 // VOICE SAMPLER: plays each voice once, outside the toggles
 const GFS_SAMPLER=[['CH7 ANCHOR','news_open'],['JP REPORTER','jp_rep1'],['STATION PA','pa_evac'],['CROWD EN','cr_e4'],['CROWD JP','cr_j3'],['ANNOUNCER','an_r1'],
- ['VALOR','va_taunt'],['ASHVIN SUN','as_hit'],['ASHVIN MOON','mo_taunt'],['RAIKOU','ra_taunt'],['INFERNOTH','if_taunt'],['RAGNAVOX','rg_taunt'],['VOIDMAW','vm_taunt'],['WORLDROOT','wr_taunt'],['NEWSREEL','old_open']];
+ ['VALOR','vb_taunt'],['ASHVIN SUN','sb_taunt'],['ASHVIN MOON','mb_low'],['RAIKOU','rb_taunt'],['MECH COMMS','va_taunt'],['INFERNOTH','if_taunt'],['RAGNAVOX','rg_taunt'],['VOIDMAW','vm_taunt'],['WORLDROOT','wr_taunt'],['NEWSREEL','old_open']];
 function gfsSample(key){ if(Snd.init) Snd.init(); GFS.lastV[key]=0; return gfsSay(key,0,true,{any:true}); }
 
 // ---- ⚙ menu: GAME FEEL + SOUND (SANDBOX 29) ----

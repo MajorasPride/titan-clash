@@ -4,13 +4,14 @@
 # pyopenjtalk / fugashi + unidic-lite (used by misaki[ja]): MIT / BSD. Monster filters are our own code (numpy).
 # Needs: pip install kokoro-onnx soundfile "misaki[ja]" numpy scipy --break-system-packages, ffmpeg, and the two model files from
 # https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 (kokoro-v1.0.int8.onnx, voices-v1.0.bin) in MODEL_DIR.
-# Run: python3 sandbox/tools/make_voices.py /path/to/model_dir
+# Run: python3 sandbox/tools/make_voices.py /path/to/model_dir [comma list of key prefixes to remake only those]
 import os, sys, base64, subprocess, tempfile, json
 import numpy as np
 from scipy.signal import lfilter
 import soundfile as sf
 from kokoro_onnx import Kokoro
 MODEL_DIR = sys.argv[1] if len(sys.argv) > 1 else '.'
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None  # optional: comma list of key prefixes to remake, the rest is kept
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, '..', 'src', '29-sound-data.js')
 
@@ -91,6 +92,19 @@ LINES = {
  'ra_low':   ('jm_kumo', 0.95, "まだだ！", 'radio', "Not yet!"),
  'ra_taunt': ('jm_kumo', 0.95, "参る！", 'radio', "Here I come!"),
  'ra_win':   ('jm_kumo', 0.9, "勝負あり。", 'radio', "The duel is decided."),
+ # ---- mech robot voices (his words Nov 13 10:59 PM "And mechs": each mech is a talking robot, metallic filter) ----
+ 'vb_hit':   ('am_eric', 1.0,  "Impact confirmed.", 'bot_valor'),
+ 'vb_taunt': ('am_eric', 0.95, "I am the wall between you and this city.", 'bot_valor'),
+ 'vb_low':   ('am_eric', 0.95, "Armor failing. Systems holding.", 'bot_valor'),
+ 'vb_win':   ('am_eric', 0.95, "Protocol complete. Neon City stands.", 'bot_valor'),
+ 'sb_hit':   ('am_puck', 1.1,  "Feel the sun!", 'bot_sun'),
+ 'sb_taunt': ('am_puck', 1.1,  "Two minds, one machine!", 'bot_sun'),
+ 'mb_low':   ('af_kore', 0.95, "We bend. We do not break.", 'bot_moon'),
+ 'mb_win':   ('af_kore', 0.95, "The eclipse is over.", 'bot_moon'),
+ 'rb_hit':   ('jm_kumo', 1.0,  "一閃！", 'bot_raikou', "One flash!"),
+ 'rb_taunt': ('jm_kumo', 0.95, "我が刃、受けてみよ。", 'bot_raikou', "Face my blade."),
+ 'rb_low':   ('jm_kumo', 0.95, "まだ倒れぬ！", 'bot_raikou', "I will not fall yet!"),
+ 'rb_win':   ('jm_kumo', 0.9,  "見事な戦いだった。", 'bot_raikou', "A fine battle."),
  # ---- kaiju voices (his rule: monsters always have voices) ----
  'if_hit':   ('am_onyx', 0.9, "Burn!", 'mon_fire'),
  'if_taunt': ('am_onyx', 0.9, "Your city is kindling.", 'mon_fire'),
@@ -139,6 +153,16 @@ def norm(x): return x / (np.abs(x).max() + 1e-9) * .9
 def reverb(x, sec, cut):
     n = int(SR * sec); ir = rng.standard_normal(n).astype(np.float32) * np.exp(-np.arange(n) / (SR * sec / 5)); ir = lowpass(ir, cut); ir /= np.abs(ir).sum() / 6
     return np.convolve(x, ir)[:len(x) + n]
+BOT = {'bot_valor': (.84, 38), 'bot_sun': (.97, 72), 'bot_moon': (.97, 95), 'bot_raikou': (.92, 55)}  # (pitch, ring-mod Hz)
+def robot(kind, take):  # talking robot: pitch, ring modulation, chorus, short metal room
+    r, hz = BOT[kind]; x = slow(norm(take), r); t = np.arange(len(x)) / SR
+    ring = x * np.sin(2 * np.pi * hz * t); x = .55 * x + .6 * ring
+    ch = np.zeros(len(x) + int(SR * .03), np.float32)
+    for d, depth, rate in ((.008, .002, .6), (.016, .003, .9)):
+        idx = np.arange(len(x)) - (d + depth * np.sin(2 * np.pi * rate * t)) * SR
+        ch[:len(x)] += np.interp(idx, np.arange(len(x)), x, left=0, right=0) * .45
+    x = mix(x, ch); x = mix(x * .8, reverb(x, .35, 3500) * .35)
+    return norm(drive(x, 1.4))
 def monster(kind, takes):
     v = [norm(t) for t in takes]
     if kind == 'mon_fire':     # INFERNOTH: very low, gritty, fire crackle
@@ -187,12 +211,18 @@ def pick(*names):
     sys.exit('model file missing in ' + MODEL_DIR + ': ' + names[0])
 k = Kokoro(pick('kokoro-v1.0.int8.onnx', 'kokoro.onnx'), pick('voices-v1.0.bin', 'voices.bin'))
 data, total = {}, 0
+old = {}
+if ONLY and os.path.exists(out):
+    t = open(out, encoding='utf8').read(); old = json.loads(t[t.index('{'):t.rindex('}') + 1])
 with tempfile.TemporaryDirectory() as td:
     for key, row in LINES.items():
+        if ONLY and key in old and not any(key.startswith(p) for p in ONLY):
+            data[key] = old[key]; total += len(base64.b64decode(old[key]['a'])); continue
         voice, speed, text, f = row[:4]; en = row[4] if len(row) > 4 else None
         voices = voice if isinstance(voice, list) else [voice]
         takes = [say(k, text, v, speed) for v in voices]
         if f.startswith('mon_'): samples, af = monster(f, takes), FILT['mon']
+        elif f.startswith('bot_'): samples, af = robot(f, takes[0]), FILT['mon']
         else: samples, af = takes[0], FILT[f]
         w = os.path.join(td, key + '.wav'); m = os.path.join(td, key + '.mp3'); sf.write(w, samples, SR)
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', w, '-af', af, '-ac', '1', '-ar', '22050', '-b:a', '32k', m], check=True)

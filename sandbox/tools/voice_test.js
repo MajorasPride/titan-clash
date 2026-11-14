@@ -26,6 +26,9 @@ const path=require('path');
   r=await page.evaluate(()=>{ GFS.busy={}; GFS.lastV={}; return gfsBark(game.p,'dodge'); }); ok(r,`[${vp.n}] VALOR dodge bark`);
   r=await page.evaluate(()=>{ GFS.busy={}; GFS.lastV={}; const n=GFS.n.voices; const mx=game.p.def.hp; game.p.hp=mx*.26; game.p.inv=0; game.p.takeHit(game.e,mx*.03,0,0,false,{x:0,z:1}); return {n:GFS.n.voices-n,hp:game.p.hp/mx}; });
   await page.waitForTimeout(1600); r.last=await page.evaluate(()=>GFS.n.lastVoice); ok(r.hp<.25&&/va_low|news_low/.test(r.last),`[${vp.n}] low health bark (${JSON.stringify(r)})`);
+  // mechs talk as robots too (his "And mechs"): VALOR's robot lines always have subtitles
+  r=await page.evaluate(()=>{ const got=new Set(); for(let i=0;i<40;i++){ GFS.busy={}; GFS.lastV={}; if(gfsBark(game.p,'taunt')) got.add(GFS_BARK.valor.taunt.find(k=>GFS.lastV[k])); } return [...got]; });
+  ok(r.includes('vb_taunt')&&r.includes('va_taunt'),`[${vp.n}] VALOR barks as robot and on comms (${r})`);
   // no voices during an ultimate
   r=await page.evaluate(()=>{ GFS.busy={}; GFS.lastV={}; const c=CINE.on; CINE.on=true; const s=gfsBark(game.p,'taunt'); CINE.on=c; return s; }); ok(r===false,`[${vp.n}] no titan voice during an ultimate`);
   // toggles
@@ -45,7 +48,7 @@ const path=require('path');
   await page.evaluate(()=>sbMenuOpen(true)); await page.waitForTimeout(400);
   r=await page.evaluate(()=>({v:document.querySelectorAll('#sbMenu [data-gfsv]').length,p:document.querySelectorAll('#sbMenu [data-gfsp]').length,vv:!!document.querySelector('#sbMenu [data-gfsvv]')}));
   ok(r.v===4&&r.p>=14&&r.vv,`[${vp.n}] settings: 4 voice toggles, Voices slider, sampler (${JSON.stringify(r)})`);
-  const btn=await page.$('#sbMenu [data-gfsp="10"]'); if(btn){ await btn.scrollIntoViewIfNeeded(); const n0=await page.evaluate(()=>GFS.n.voices); await btn.dispatchEvent('pointerdown'); await page.waitForTimeout(400); const n1=await page.evaluate(()=>[GFS.n.voices,GFS.n.lastVoice]); ok(n1[0]>n0&&n1[1]==='if_taunt',`[${vp.n}] sampler button plays INFERNOTH (${n1[1]})`); if(dir) await page.screenshot({path:path.join(dir,'t072-menu-'+vp.n+'.png')}); }
+  const si=await page.evaluate(()=>GFS_SAMPLER.findIndex(c=>c[1]==='if_taunt')); const btn=await page.$(`#sbMenu [data-gfsp="${si}"]`); if(btn){ await btn.scrollIntoViewIfNeeded(); const n0=await page.evaluate(()=>GFS.n.voices); await btn.dispatchEvent('pointerdown'); await page.waitForTimeout(400); const n1=await page.evaluate(()=>[GFS.n.voices,GFS.n.lastVoice]); ok(n1[0]>n0&&n1[1]==='if_taunt',`[${vp.n}] sampler button plays INFERNOTH (${n1[1]})`); if(dir) await page.screenshot({path:path.join(dir,'t072-menu-'+vp.n+'.png')}); }
   const t=await page.$('#sbMenu [data-gfsv="3"]'); if(t){ await t.dispatchEvent('pointerdown'); const j=await page.evaluate(()=>GFS.ja); ok(j===false,`[${vp.n}] JAPANESE LINES button toggles`); await t.dispatchEvent('pointerdown'); }
   await page.evaluate(()=>sbMenuOpen(false));
   ok(errs.length===0,`[${vp.n}] no page errors ${JSON.stringify(errs.slice(0,5))}`);
