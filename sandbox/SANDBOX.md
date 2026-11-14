@@ -23,6 +23,17 @@ On screen during the fight: only the **⚙ SANDBOX** button (top left) and a sma
 Feedback is the most important part. After every sandbox test, Claude asks the feedback questions from the Game Plan ("Feedback questions": the core set plus the set for what was built) and logs the answers here before anything moves into the game.
 
 ## Sandbox log (newest first)
+### Sandbox 32 (Nov 13, 2026, T061): NIGHT-FIGHT GLOW (dark city, glowing titans)
+Status: **testing** (he reviews at T057). Built by Opus on top of Sandbox 31 (T051), after the Fable run stalled. Code: `src/32-night-glow.js` (its own file; hooks only render, v8Dress, FP.setGlow, FP.update and the ⚙ menu). Build tag: 32.
+- His words: "city is looking a little bright aint it? I like it more dark" and "have our characters have like a glow ... you can see their lights".
+- **DARK NIGHT** (NIGHT time of day only; dusk and dawn unchanged): black sky, the moon, sky light and the pink street light drop, lit surfaces get a lower exposure, fog goes dark. The city kit's billboards, shop signs, kanji signs and windows are unlit and not tone mapped, so they stay bright: the light is at street level. Applied only while drawing, so no game code sees changed values.
+- **TITAN GLOW**: every titan carries a glow light in its element colour that lights the street and buildings around it; its glow parts (eyes, crystals, fire, visors) are stronger at night; glow dots sit on the outside of its kit parts. Mechs: light strips in their glow colour, a white visor/head light, red (left) and green (right) shoulder running lights that blink. Kaiju: element-coloured vein lights that pulse down the body and tail.
+- **REACTS**: brighter while charging or firing a beam, a super or an ultimate; a scorched limb's lights flicker, a badly scorched limb's lights sputter and drop out (T050 limb damage).
+- ⚙ section **NIGHT GLOW (SANDBOX 32)**: NIGHT LOOK, GLOW DOTS, LOW (PHONE: bloom and glow lights off, dots stay), NIGHT DARKNESS slider (default 85%), GLOW STRENGTH slider (default 100%).
+- Tests (headless, `tools/night_glow_test.js`, PC and phone size): before/after screenshots for VALOR vs INFERNOTH, RAIKOU vs RAGNAVOX, ASHVIN vs WORLDROOT; glow dots and glow light on all six; glow rises while INFERNOTH charges the heat beam; badly scorched arm lights drop out; LOW and darkness 0 turn the lights off; menu; no page errors. Not checked on a real S23 for frame rate.
+- Not done: the Poly Haven night HDRIs and Kenney glow sprites are on his PC only (copy from PC); the dots use a small drawn glow sprite. Cel outlines on the city were already there (Sandbox 26). T056 adds the Neon City set pieces on top of this.
+- **Feedback questions for this test:** Dark enough, or too dark to read the fight? Are the titans' lights the right amount (too many dots, too few)? Do the blinking running lights fit the mechs? Does it run smoothly on the S23, or does it need LOW?
+
 ### Sandbox 31 (Nov 13, 2026, T051): BEAM CLASH + SHIELD SIDESTEP
 Status: **testing** (he reviews at T057). Built by Opus on live main dff9f3f (Sandbox 30), after the Fable run for T051 stalled. Code: `src/31-beam-clash.js` (its own file; hooks only FP.updateBeam, FP.update, loop, startRound, sbReset and the ⚙ menu). Build tag: 31.
 - When a beam (INFERNOTH's heat beam, RAGNAVOX's element breath, VALOR's dawn cannon, any beam move) is about to hit a titan that can answer it, time slows (the Sandbox 30 side-on beam cut and the 撃 card play on their own) and **BEAM INCOMING!** shows the answers for about one second:
