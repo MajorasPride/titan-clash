@@ -9,6 +9,7 @@ Deeper technical notes for Claude are in `README.md` (same folder).
   - **Assets:** throwable city pieces (radio towers, cars, chunks of buildings and signs) that a titan can grab; buildings that break in stages (intact → damaged → rubble, with flying chunks); climbable building sides and rooftop ledges.
   - **Movement / animation sets for titans:** a heavy walk with stomps, a big jump with a heavy landing, climbing a skyscraper and fighting from the roof, grab / lift / throw, swinging an object like a club, grapple holds and a button-mash escape, getting knocked into or through buildings and getting back up, and a ranged energy shot pose (fired from the mouth or hands).
   - **Feel:** big and weighty, so you feel the hits.
+- **Nov 17: FOCUSED again** (with Titan Clash). Phase 0 Brainstorm: write the design doc. Projects\CLAUDE.md rules win over the old steps below: never push or deploy, work on a pc/ branch, he publishes.
 - **BUILD METHOD (MajorasPride, Nov 9 3pm). Follow this, it keeps chats cheap:**
   1. Read ONLY this START HERE section, then start working. Don't re-read the whole README / log / review unless the task needs it.
   2. Take the next item from **NEXT UP** and build it. Don't stop to ask. Where there's a choice, pick the recommended / safest option and write down what you picked.
