@@ -3,7 +3,7 @@
 Built Nov 29, 2026 by Fable with MajorasPride. This is the fresh rebuild of Titan Clash as a **grey box**: no skins, no story, just the fight, so the feel can be judged before any art goes in. The old game (`game/`) and the old sandbox (`sandbox/`) are untouched and archived (see "Archive" below).
 
 - Play it: open `greybox/index.html` (double-click works). After the next Push Day it will also be at https://majoraspride.github.io/titan-clash/greybox/
-- Private preview (before Push Day): link is in the Titan Clash Plan & Results doc, Results log, Nov 29.
+- Private preview (before Push Day): https://claude.ai/artifact/9WXzUpxBw34WBzszkiy4Wf
 - Status: **built, waiting for his play test** (keep / change / cut).
 
 ## His brief (his own words, Nov 29)
