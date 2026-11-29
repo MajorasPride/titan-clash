@@ -1,3 +1,5 @@
+> **Nov 29, 2026 (read first):** the grey box rebuild was tried and SCRAPPED by him the same day ("We just need to go back to the original one. Scrap this idea"). The original game (this folder, v8.5) and the sandbox are the game again. Nothing on main was ever changed. The grey box (0.1 to 0.3, with its handoff, keep list and went-wrong list) is kept, not deleted, on branch `archive/greybox-0.3-scrapped-2026-11-29`. What he said he wants the fights to feel like, for whatever comes next: "slow realistic throws and punches, like feel giants going through the city", and real limb hitboxes (the Fight Lab ones), not a cone check.
+
 # Titan Clash: read me first (handoff for the next chat)
 
 Hi Claude. This is MajorasPride's game, and we build it together, one chat at a time. **Build onto this.** Don't start over. Everything you need is in this folder:
