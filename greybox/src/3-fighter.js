@@ -273,6 +273,7 @@ function hitFx(d, w, a) {
   freezeT = Math.max(freezeT, (.05 + .15 * w) * (game.pace === 'fast' ? .6 : game.pace === 'giant' ? 1.6 : 1)); shake(.25 + .6 * w); camKick = Math.max(camKick, w);
   sparks(d.pos.x, d.pos.y + d.t.h * .6, d.pos.z, 6 + 10 * w, a ? MAT.glow[a.pi] : MAT.white, 30 + 30 * w);
   SFX.hit(w); buzz(20 + 60 * w);
+  if (w >= TUNE.impactMin) impactF = w > .85 ? 3 : 2;      // impact frames (his Nov 29 ref): 1-3 flash frames on big hits only
 }
 function guardBreak(d) { d.shield = 0; d.shieldBroken = true; setState(d, 'stagger'); d.stagT = 1.1; callout(d, 'GUARD BREAK'); SFX.crash(.3); shake(.4); }
 // a = attacker, d = defender, mv = the move. dir = which way the hit pushes (shots pass their flight direction).

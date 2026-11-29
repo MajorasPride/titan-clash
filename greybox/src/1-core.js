@@ -16,6 +16,7 @@ const TUNE = {
   crushK: .75,             // every titan walks straight through buildings up to this share of its own height
   ploughSlow: .45, ploughT: .4,   // ...but ploughing through one slows it for a moment
   accel: 5,                // walking has momentum: how fast a titan reaches full speed (lower = heavier)
+  impactMin: .6,           // hits this heavy (0..1) get impact frames: the screen flips to negative for 2-3 frames
   holdT: .9,               // seconds a grabbed rival is held overhead before the throw
   parry: 0.2,              // block this soon before a hit lands = parry
   blockChip: 0.2,          // share of damage that still gets through a block
@@ -122,6 +123,7 @@ function audioInit() {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { AC = null; }
 }
+let impactF = 0;           // impact frames left to show
 let sndPitch = 1;          // GIANT pace plays every sound lower and longer
 function tone(f0, f1, dur, vol, type) {
   if (!AC || !soundOn) return;

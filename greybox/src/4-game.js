@@ -190,6 +190,7 @@ function tick(rdt) {
   }
   if (slowT > 0) slowT -= rdt;
   const dt = rdt * (slowT > 0 ? .3 : 1);
+  const fl = document.getElementById('flash'); fl.style.opacity = impactF > 0 ? 1 : 0; if (impactF > 0) { fl.style.mixBlendMode = impactF % 2 ? 'difference' : 'normal'; impactF--; }   // negative, white, negative
   if (freezeT > 0) freezeT -= rdt; else { simulate(dt); endFrameInput(); }       // hit-stop: the world holds still for a beat
   updateParts(dt * Math.min(1, TUNE.PACE[game.pace])); updateRain(rdt, cam.look.x, cam.look.z); updateCamera(rdt); updateHUD();     // debris falls at giant speed too
 }

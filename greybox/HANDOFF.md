@@ -14,6 +14,7 @@ So 0.1 was too quick and arcade-like. Version 0.2 changes the feel, not the feat
 - **Giants go through the city.** Every titan now walks straight through any building shorter than 3/4 of its own height. Ploughing through one slows it for a moment. Taller buildings still have to be leaned on, punched or smashed.
 - **Buildings collapse, they do not pop.** A wrecked building sinks into its own dust and leans over about 1 to 2 seconds, throwing debris the whole way.
 - **Momentum.** Walking builds up and bleeds off speed, and walking speed carries into a punch.
+- **Impact frames** (0.2.1, from his Nov 29 ref list): heavy hits, launches and throws flip the screen to negative for 2 to 3 frames, on top of the hit-stop. Light hits do not. One number to tune: `TUNE.impactMin`.
 - Camera lower and closer, heavier footsteps, slower tumbling in the air, fighters start closer together, no pickups at GIANT pace.
 
 Feedback questions for play test 2: Is GIANT pace the slow, realistic feel you pictured, or still not it? If not, what is the closest thing you have seen (a movie scene, a game, a clip)? Is walking through buildings right? Are punches slow enough, or too slow to be fun?
@@ -96,3 +97,10 @@ Overall wins: shield 33%, gun 67%, kaiju 58%, beast 42%. Small sample, so treat 
 
 ## Rules that still apply
 Sandbox-first and his OK before anything goes to main. Push to `backup` during the week, main only on Push Day (Monday 8 AM). Public repo: never his real name, only MajorasPride. Track every outside asset and license (only three.js so far, MIT).
+
+## Refs he added Nov 29 (from his Opus session prompt)
+- Impact frames: https://www.instagram.com/p/Del5BF3s_uj/ (built in 0.2.1 from his one-line description; the page itself could not be opened from the cloud, Instagram blocks it)
+- Mech and kaiju shape refs: https://www.instagram.com/reel/DehEkZvMWHB/ , https://www.instagram.com/reel/Df7MHDgsxSb/ (for later, grey box has no skins)
+- Melee hit reactions: https://www.instagram.com/reel/Dfe6DRWuIgf/ (not used yet. Q6: run it through his VideoReader so the next chat can read it, then build hit reactions as the next small piece)
+- Game math to learn while building: lerp, clamp, distance, dot product. All four are already in the grey box code (momentum walk = lerp, crush and shake = clamp, reach checks = distance, hit-from-behind = facing angle). Good material for the next checkpoint questions.
+- Part sets come from Mythic Forge (P018). New PC: Claude Code with Sonnet leading, Haiku for searches, Opus checking before merges.

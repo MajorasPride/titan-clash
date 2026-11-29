@@ -26,6 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#12161d;color:var(--in
 .pips b{width:14px;height:6px;border:1px solid var(--line);display:block} .pips b.on{background:var(--warn);border-color:var(--warn)}
 #timer{text-align:center;font-size:30px;line-height:36px;font-variant-numeric:tabular-nums}
 #big{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:clamp(40px,11vw,120px);font-style:italic;color:#fff;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.6);opacity:0;transform:scale(1.3);transition:opacity .12s,transform .12s;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 #big.on{opacity:1;transform:scale(1)}
 #clash{position:fixed;left:50%;top:22%;width:min(70vw,420px);transform:translateX(-50%);display:none;text-align:center;pointer-events:none}
 #clash.on{display:block}
@@ -77,6 +78,7 @@ details ul{margin:6px 0;padding-left:18px}
   <div class="bar p2"><div class="nm"><span id="n1"></span><span class="tag" id="tag1"></span></div><div class="hp"><i id="hp1"></i></div>
     <div class="sub"><div class="sh" title="Shield"><i id="sh1"></i></div><div class="en" title="Energy"><i id="en1"></i></div></div><div class="pips" id="w1"></div></div>
 </div>
+<div id="flash"></div>
 <div id="big"></div>
 <div id="clash"><div class="track"><i id="clashFill"></i></div>Clash! Mash attack!</div>
 <button id="pauseBtn" aria-label="Pause">II</button>
