@@ -17,6 +17,13 @@ So 0.1 was too quick and arcade-like. Version 0.2 changes the feel, not the feat
 - **Impact frames** (0.2.1, from his Nov 29 ref list): heavy hits, launches and throws flip the screen to negative for 2 to 3 frames, on top of the hit-stop. Light hits do not. One number to tune: `TUNE.impactMin`.
 - Camera lower and closer, heavier footsteps, slower tumbling in the air, fighters start closer together, no pickups at GIANT pace.
 
+### 0.3 hitboxes (his words, Nov 29: "These hitboxes suck too, i thought we figrueed these out")
+He was right: the grey box had gone back to the old "close enough and facing" cone check, which the sandbox Fight Lab (Sandbox 19) had already replaced. Fixed in 0.3:
+- **Limb hits.** A punch, bite or tail lands only if that limb really sweeps through one of the rival's body balls (torso, head, legs, arms, tail). Checked 4 times per frame along the limb's path so fast swings cannot skip through. Buildings are hit the same way.
+- **Punches aim.** The arm aims at the rival's body height (down at the beast, up at the kaiju), and the shoulder now drives through the centre line (the old swing twisted the wrong way and pointed the fist off to the side).
+- **See them.** Pause menu, or key H: HITBOXES. Blue balls = where a titan can be hit, red = the limb hitting right now.
+- `reach` in the move tables is now only what the CPU believes. Not changed yet: grabs, shield bash, charge and pounce still use a distance check (Q7: want those on body balls too?).
+
 Feedback questions for play test 2: Is GIANT pace the slow, realistic feel you pictured, or still not it? If not, what is the closest thing you have seen (a movie scene, a game, a clip)? Is walking through buildings right? Are punches slow enough, or too slow to be fun?
 
 ## His brief (his own words, Nov 29)

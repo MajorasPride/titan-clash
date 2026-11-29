@@ -192,7 +192,7 @@ function tick(rdt) {
   const dt = rdt * (slowT > 0 ? .3 : 1);
   const fl = document.getElementById('flash'); fl.style.opacity = impactF > 0 ? 1 : 0; if (impactF > 0) { fl.style.mixBlendMode = impactF % 2 ? 'difference' : 'normal'; impactF--; }   // negative, white, negative
   if (freezeT > 0) freezeT -= rdt; else { simulate(dt); endFrameInput(); }       // hit-stop: the world holds still for a beat
-  updateParts(dt * Math.min(1, TUNE.PACE[game.pace])); updateRain(rdt, cam.look.x, cam.look.z); updateCamera(rdt); updateHUD();     // debris falls at giant speed too
+  updateParts(dt * Math.min(1, TUNE.PACE[game.pace])); updateRain(rdt, cam.look.x, cam.look.z); updateCamera(rdt); updateHUD(); updateHitView();     // debris falls at giant speed too
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -230,7 +230,8 @@ function initMenu() {
   $('menuBtn').onclick = toMenu;
   $('soundBtn').onclick = e => { soundOn = !soundOn; e.target.textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
   el.pauseBtn.onclick = togglePause;
-  addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); });
+  addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'KeyH') $('hitBtn').click(); });
+  $('hitBtn').onclick = () => { hitView = !hitView; $('hitBtn').textContent = 'Hitboxes: ' + (hitView ? 'on' : 'off'); };
 }
 function initTouch() {
   const zone = $('stickZone'), stick = $('stick'), knob = stick.firstElementChild; let id = null, ox = 0, oy = 0;

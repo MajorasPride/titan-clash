@@ -15,8 +15,11 @@ function makeRig(type, pi) {
   const root = new THREE.Group(), tilt = grp(root, 0, 0, 0), j = { tail: [] };
   const tail = (from, n, y, z, w, h, len) => {
     let p = from;
-    for (let i = 0; i < n; i++) { const s = grp(p, 0, i ? 0 : y, i ? -len : z); bx(s, w * (1 - i * .2), h * (1 - i * .2), len, 0, 0, -len / 2, g); j.tail.push(s); p = s; }
+    for (let i = 0; i < n; i++) { const s = grp(p, 0, i ? 0 : y, i ? -len : z); bx(s, w * (1 - i * .2), h * (1 - i * .2), len, 0, 0, -len / 2, g); j.tail.push(s); p = s;
+      j.tips.tail.push([s, 0, 0, -len, w * .55]); j.hurt.push([s, 0, 0, -len / 2, w * .5]); }
   };
+  // HITBOXES. tips = the points on a limb that do the hitting [joint, x, y, z, radius]. hurt = the balls a rival's limb has to touch.
+  j.tips = { tail: [] }; j.hurt = [];
   if (t.body === 'quad') {                         // four legs, long body, head out front
     const L = H * .55, BH = H * .5, BW = H * .8, BL = H * 1.9, LL = L + BH * .2;
     j.hips = grp(tilt, 0, L, 0); j.torso = grp(j.hips, 0, 0, 0); bx(j.torso, BW, BH, BL, 0, BH / 2, 0, g);
@@ -27,6 +30,10 @@ function makeRig(type, pi) {
     bx(j.head, BW * .1, BH * .5, BW * .1, -BW * .24, BH * .55, BL * .1, g); bx(j.head, BW * .1, BH * .5, BW * .1, BW * .24, BH * .55, BL * .1, g);
     bx(j.torso, BW * .3, BH * .12, BL * .5, 0, BH + .2, 0, gl);
     tail(j.torso, 3, BH * .6, -BL * .5, BW * .3, BH * .3, BL * .3);
+    j.tips.head = [[j.head, 0, 0, BL * .27, BW * .35]];
+    for (const z of [-.33, 0, .33]) j.hurt.push([j.torso, 0, BH / 2, BL * z, BW * .55]);
+    j.hurt.push([j.head, 0, 0, BL * .12, BW * .42]);
+    for (const l of [j.legL, j.legR, j.legBL, j.legBR]) j.hurt.push([l, 0, -LL / 2, 0, BW * .22]);
   } else {                                         // two legs: mechs and the kaiju
     const k = t.body === 'kaiju', L = H * (k ? .4 : .46), T = H * (k ? .42 : .38), W = H * (k ? .5 : .36), D = H * (k ? .4 : .24), AL = H * (k ? .3 : .4);
     j.hips = grp(tilt, 0, L, 0);
@@ -37,6 +44,9 @@ function makeRig(type, pi) {
     bx(j.head, W * (k ? .4 : .3), H * .03, .5, 0, H * .085, (k ? D * .925 : D * .425) + .05, gl);
     const arm = x => { const a = grp(j.torso, x, T * .9, 0); bx(a, W * .24, AL, W * .24, 0, -AL / 2, 0, g); return a; };
     j.armL = arm(-W * .63); j.armR = arm(W * .63);
+    j.tips.armL = [[j.armL, 0, -AL, 0, W * .2], [j.armL, 0, -AL * .5, 0, W * .16]]; j.tips.armR = [[j.armR, 0, -AL, 0, W * .2], [j.armR, 0, -AL * .5, 0, W * .16]];
+    j.tips.head = [[j.head, 0, H * .065, k ? D * .9 : D * .4, W * .26]];
+    j.hurt.push([j.torso, 0, T * .28, 0, W * .5], [j.torso, 0, T * .75, 0, W * .5], [j.head, 0, H * .065, k ? D * .3 : 0, W * .3], [j.legL, 0, -L * .5, 0, W * .26], [j.legR, 0, -L * .5, 0, W * .26], [j.armL, 0, -AL * .5, 0, W * .18], [j.armR, 0, -AL * .5, 0, W * .18]);
     if (type === 'gun') {
       bx(j.torso, W * .26, W * .26, H * .5, W * .42, T * 1.08, D * .5, g); bx(j.torso, W * .2, W * .2, .5, W * .42, T * 1.08, D * .5 + H * .25, gl);
       bx(j.torso, W * .8, T * .6, D * .6, 0, T * .6, -D * .75, g);
@@ -184,7 +194,7 @@ function collideWorld(f, dt) {
 /* ---------- attacks ---------- */
 function beginActive(f, mv) {
   const fw = fwd(f), o = f.other;
-  if (mv.kind === 'melee') { SFX.whoosh(); f.vel.x += fw.x * 18; f.vel.z += fw.z * 18; meleeHit(f, mv); }
+  if (mv.kind === 'melee') { SFX.whoosh(); f.vel.x += fw.x * 18; f.vel.z += fw.z * 18; f.prevTips = null; f.hitB = []; }
   else if (mv.kind === 'rush') { f.armorNow = true; f.crushNow = mv.crush; SFX.whoosh(); }
   else if (mv.kind === 'shot') fireCannon(f, mv);
   else if (mv.kind === 'volley') f.fired = 0;
@@ -199,7 +209,7 @@ function beginActive(f, mv) {
 function activeStep(f, mv, dt) {
   const o = f.other, t = f.t;
   switch (mv.kind) {
-    case 'melee': return f.pt >= .1;
+    case 'melee': limbSweep(f, mv); return f.pt >= actT(mv);
     case 'shot': return f.pt >= .05;
     case 'volley':
       while (f.fired < mv.n && f.pt >= f.fired * (mv.dur / mv.n)) fireMissile(f, mv, f.fired++);
@@ -223,15 +233,40 @@ function activeStep(f, mv, dt) {
   }
   return true;
 }
-function meleeHit(f, mv) {
-  const o = f.other, d = distXZ(f, o), ang = Math.abs(angDiff(f.yaw, Math.atan2(o.pos.x - f.pos.x, o.pos.z - f.pos.z)));
-  if (d <= mv.reach + o.t.r && ang <= mv.arc) applyHit(f, o, mv);
-  for (const b of buildings) {          // punches also hit the city
-    if (b.state === 2 || b.wall) continue;
-    const ex = Math.max(Math.abs(f.pos.x - b.x) - b.w / 2, 0), ez = Math.max(Math.abs(f.pos.z - b.z) - b.d / 2, 0);
-    if (Math.hypot(ex, ez) > mv.reach * .8) continue;
-    if (Math.abs(angDiff(f.yaw, Math.atan2(b.x - f.pos.x, b.z - f.pos.z))) <= mv.arc + .4) hurtBuilding(b, mv.dmg * (mv.heavy ? 4 : 1.5));
+/* LIMB HITS (same rule as the old sandbox Fight Lab): a punch, bite or tail lands only if that limb really sweeps through
+   one of the rival's body balls. No more "close enough and facing" cone. Buildings are hit the same way. */
+const actT = mv => mv.act || (mv.limb === 'tail' ? .3 : .16);       // seconds the limb stays dangerous
+const _tp = new THREE.Vector3(), _hc = new THREE.Vector3(), _sp = new THREE.Vector3();
+function limbSweep(f, mv) {
+  const o = f.other, tips = f.j.tips[mv.limb] || f.j.tips.head;
+  f.root.updateWorldMatrix(true, true); o.root.updateWorldMatrix(true, true);
+  const hurt = o.j.hurt.map(h => { h[0].localToWorld(_hc.set(h[1], h[2], h[3])); return [_hc.x, _hc.y, _hc.z, h[4]]; });
+  if (!f.prevTips) f.prevTips = tips.map(() => null);
+  tips.forEach((tp, i) => {
+    tp[0].localToWorld(_tp.set(tp[1], tp[2], tp[3]));
+    const pv = f.prevTips[i] || (f.prevTips[i] = _tp.clone());
+    for (let s = 1; s <= 4; s++) {                                  // 4 samples along the path since last frame, so fast swings cannot skip through
+      _sp.lerpVectors(pv, _tp, s / 4);
+      if (!f.hitDone) for (const h of hurt) if (Math.hypot(_sp.x - h[0], _sp.y - h[1], _sp.z - h[2]) < h[3] + tp[4]) { f.hitDone = true; applyHit(f, o, mv); break; }
+      for (const b of buildings) {
+        if (b.state === 2 || b.wall || f.hitB.includes(b) || _sp.y > b.h + tp[4]) continue;
+        if (Math.abs(_sp.x - b.x) < b.w / 2 + tp[4] && Math.abs(_sp.z - b.z) < b.d / 2 + tp[4]) { f.hitB.push(b); hurtBuilding(b, mv.dmg * (mv.heavy ? 4 : 1.5)); }
+      }
+    }
+    pv.copy(_tp);
+  });
+}
+// Debug view (key H or the pause menu): blue balls = where a titan can be hit, red balls = the limb that is hitting right now.
+let hitView = false; const hitBalls = [];
+function updateHitView() {
+  let n = 0; const ball = (x, y, z, r, red) => { let m = hitBalls[n++]; if (!m) { m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ wireframe: true })); scene.add(m); hitBalls.push(m); }
+    m.visible = true; m.position.set(x, y, z); m.scale.setScalar(r); m.material.color.set(red ? 0xff3030 : 0x40a0ff); };
+  if (hitView && game.f) for (const f of game.f) {
+    f.root.updateWorldMatrix(true, true);
+    for (const h of f.j.hurt) { h[0].localToWorld(_hc.set(h[1], h[2], h[3])); ball(_hc.x, _hc.y, _hc.z, h[4], false); }
+    if (f.state === 'attack' && f.move.kind === 'melee' && f.phase === 1) for (const tp of f.j.tips[f.move.limb] || f.j.tips.head) { tp[0].localToWorld(_tp.set(tp[1], tp[2], tp[3])); ball(_tp.x, _tp.y, _tp.z, tp[4], true); }
   }
+  for (; n < hitBalls.length; n++) hitBalls[n].visible = false;
 }
 function beamStep(f, mv, dt) {
   const o = f.other; faceTo(f, o, .9 * dt);
@@ -470,10 +505,11 @@ function pose(f, dt) {
   else if (s === 'attack') {
     const mv = f.move, p = f.phase, w = p === 0 ? clamp(f.st / mv.wind, 0, 1) : 1;
     if (mv.kind === 'melee') {
-      if (mv.limb === 'armR') { armR = p === 0 ? .9 * w : p === 1 ? -1.7 : -.6; ty = p === 0 ? -.5 * w : p === 1 ? .6 : .2; tx += p === 1 ? .25 : 0; }
-      else if (mv.limb === 'armL') { armL = p === 0 ? .9 * w : p === 1 ? -1.7 : -.6; ty = p === 0 ? .5 * w : p === 1 ? -.6 : -.2; tx += p === 1 ? .25 : 0; }
+      const o = f.other, aim = clamp(Math.atan2(o.t.h * (o.t.body === 'quad' ? .8 : .62) - t.h * .8, Math.max(4, distXZ(f, o))), -1, .5);   // punch down at small rivals, up at big ones
+      if (mv.limb === 'armR') { tx += p === 1 ? .25 : 0; armR = p === 0 ? .9 * w : p === 1 ? -1.57 - aim - tx : -.6; ty = p === 0 ? .5 * w : p === 1 ? -.6 : -.2; }     // shoulder goes back on the wind-up, then drives through the centre line
+      else if (mv.limb === 'armL') { tx += p === 1 ? .25 : 0; armL = p === 0 ? .9 * w : p === 1 ? -1.57 - aim - tx : -.6; ty = p === 0 ? -.5 * w : p === 1 ? .6 : .2; }
       else if (mv.limb === 'head') { tx += p === 0 ? -.3 * w : p === 1 ? .6 : .2; head = p === 0 ? -.4 * w : p === 1 ? .5 : 0; }
-      else if (mv.limb === 'tail') { spinY = p === 0 ? -1.1 * w : p === 1 ? -1.1 + (TAU + 1.1) * clamp(f.pt / .1, 0, 1) : 0; tailX = .1; }   // full-body tail sweep
+      else if (mv.limb === 'tail') { spinY = p === 0 ? -1.1 * w : p === 1 ? -1.1 + (TAU + 1.1) * clamp(f.pt / actT(mv), 0, 1) : 0; tailX = .1; }   // full-body tail sweep
     } else if (mv.kind === 'rush') { tx += p === 0 ? -.2 * w : .55; armL = armR = p === 0 ? .5 : -.9; if (p === 1) { legA = Math.sin(game.t * 30) * .8; legB = -legA; } }
     else if (mv.kind === 'shot' || mv.kind === 'volley') { armR = -1.5; tx -= p === 0 ? .1 : .2; }
     else if (mv.kind === 'beam') { tx += p === 0 ? -.25 * w : .35; head = p === 0 ? -.3 * w : .2; armL = armR = .4; tailX = .3; }

@@ -32,7 +32,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
       out.launch = { flew, wrecked: TC.stats.wrecked - w0, hpLost: Math.round(q.t.hp - q.hp), end: q.state };
 
       // 2 parry: shield goes up just before the heavy lands
-      [p, q] = setup('shield', 'shield', -8, 0, 8, 0); TC.inputs[1] = once('heavy'); TC.step(24);
+      [p, q] = setup('shield', 'shield', -7, 0, 7, 0); TC.inputs[1] = once('heavy'); TC.step(28);
       TC.inputs[0] = () => ({ wx: 0, wz: 0, block: true }); out.parry = seen(q, 40, 'stagger');
 
       // 3 grab and throw
@@ -78,6 +78,10 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
       // 12 dash costs energy and moves
       [p, q] = setup('shield', 'gun', 0, 0, 60, 0); const x0 = p.pos.x; TC.inputs[0] = () => ({ wx: -1, wz: 0, dash: true }); TC.step(20); out.dash = Math.round(x0 - p.pos.x);
 
+      // 12b limb hits: the fist has to really touch. Same punch, in reach = hit, well out of reach = miss
+      const punch = gap => { [p, q] = setup('shield', 'gun', 0, 0, 4.5 + 4.2 + gap, 0); const hp = q.hp; TC.inputs[0] = once('light'); TC.step(60); return q.hp < hp; };
+      out.limb = { near: punch(3), far: punch(14) };
+
       // 13 giants go through the city: a mech walks straight through a building shorter than 3/4 of its height
       [p, q] = setup('shield', 'gun', 0, 0, 0, -60);
       const low = TC.buildings.find(x => x.state < 2 && !x.wall && x.h <= p.t.h * TC.TUNE.crushK - 1 && x.h > 6);
@@ -115,6 +119,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
     ok(tag + 'no stun-lock', r.noStunLock);
     ok(tag + 'beast pounce and charge', r.beast.pounce > 0 && r.beast.charge > 0, r.beast);
     ok(tag + 'dash moves', r.dash > 8, r.dash);
+    ok(tag + 'limb hits: in reach lands, out of reach misses', r.limb.near && !r.limb.far, r.limb);
     ok(tag + 'titans walk through small buildings', r.walkThrough.wrecked && r.walkThrough.passed, r.walkThrough);
     ok(tag + 'GIANT pace is slower', r.giant.giant > r.giant.arcade * 1.5, r.giant);
     ok(tag + 'CPU fights stay sane (no NaN, nobody leaves the map)', r.bad === 0, r.bad);

@@ -37,7 +37,8 @@ const TUNE = {
 };
 
 // A melee move: damage, reach, wind-up time, recovery time, extras.
-function M(dmg, reach, wind, rec, o) { return Object.assign({ kind: 'melee', dmg, reach, wind, rec, arc: 1.1, limb: 'armR', push: 10 }, o); }
+// reach is only what the CPU believes it can reach. What really lands is decided by the limb itself (limbSweep in 3-fighter.js).
+function M(dmg, reach, wind, rec, o) { return Object.assign({ kind: 'melee', dmg, reach, wind, rec, limb: 'armR', push: 10 }, o); }
 
 /* The 4 grey stand-ins (plain names on purpose: the real roster picks G1-G3 are still open).
    h = height, r = body radius, mass = how hard it is to throw, lift = tallest building it can pick up,
@@ -45,18 +46,18 @@ function M(dmg, reach, wind, rec, o) { return Object.assign({ kind: 'melee', dmg
 const TYPES = {
   shield: { name: 'SHIELD MECH', blurb: 'All-rounder. Big shield, parry, shield bash.', body: 'biped',
     h: 20, r: 4.5, speed: 25, turn: 7, hp: 1200, mass: 1, shield: 170, lift: 16, crush: 0, armor: false,
-    light: [M(34, 10, .13, .2), M(34, 10, .13, .2, { limb: 'armL' }), M(50, 11, .18, .3, { push: 28, knock: true })],
-    heavy: M(125, 13, .5, .5, { launch: 100, heavy: true }),
+    light: [M(34, 7, .13, .2), M(34, 7, .13, .2, { limb: 'armL' }), M(50, 7, .18, .3, { push: 28, knock: true })],
+    heavy: M(125, 8, .5, .5, { launch: 100, heavy: true }),
     special: { kind: 'rush', name: 'SHIELD BASH', cost: 30, wind: .22, dur: .45, spd: 75, dmg: 125, launch: 115, rec: .4, crush: 22 } },
   gun: { name: 'GUN MECH', blurb: 'Missiles and cannon from range. Weak up close.', body: 'biped',
     h: 19, r: 4.2, speed: 28, turn: 7, hp: 950, mass: .9, shield: 90, lift: 14, crush: 0, armor: false,
-    light: [M(22, 9, .12, .2), M(22, 9, .12, .2, { limb: 'armL' }), M(32, 10, .17, .3, { push: 30, knock: true })],
+    light: [M(22, 6, .12, .2), M(22, 6, .12, .2, { limb: 'armL' }), M(32, 6, .17, .3, { push: 30, knock: true })],
     heavy: { kind: 'shot', name: 'CANNON', wind: .4, rec: .45, spd: 150, dmg: 95, launch: 70, heavy: true },
     special: { kind: 'volley', name: 'MISSILES', cost: 30, wind: .2, n: 6, dur: .5, spd: 62, dmg: 30, rec: .3 } },
   kaiju: { name: 'KAIJU', blurb: 'Huge, slow, devastating. Shrugs off light hits.', body: 'kaiju',
     h: 31, r: 7, speed: 15, turn: 3.2, hp: 1250, mass: 1.9, shield: 110, lift: 30, crush: 14, armor: true,
-    light: [M(36, 14, .28, .32, { arc: 1.4 }), M(36, 14, .28, .32, { limb: 'armL', arc: 1.4 }), M(56, 15, .34, .42, { push: 40, knock: true, limb: 'head' })],
-    heavy: M(115, 20, .85, .7, { launch: 125, heavy: true, limb: 'tail', arc: 3.2 }),
+    light: [M(36, 12, .28, .32), M(36, 12, .28, .32, { limb: 'armL' }), M(56, 12, .34, .42, { push: 40, knock: true, limb: 'head' })],
+    heavy: M(115, 26, .85, .7, { launch: 125, heavy: true, limb: 'tail' }),
     special: { kind: 'beam', name: 'BREATH BEAM', cost: 50, wind: .55, dur: 1.3, dps: 190, len: 130, rec: .5 } },
   beast: { name: 'BEAST', blurb: 'Fast charger. Pounces and carries you through walls.', body: 'quad',
     h: 13, r: 6, speed: 33, turn: 6, hp: 1100, mass: 1.3, shield: 80, lift: 12, crush: 8, armor: false,
