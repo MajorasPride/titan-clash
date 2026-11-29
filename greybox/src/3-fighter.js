@@ -67,7 +67,7 @@ function resetFighter(f, x, z, yaw) {
   dropCarry(f, true);
   Object.assign(f, { hp: f.t.hp, shield: f.t.shield, shieldBroken: false, shieldT: 9, energy: 30, state: 'idle', st: 0, move: null, phase: 0, pt: 0,
     chain: 0, chainT: 0, combo: 0, comboT: 0, dashCd: 0, inv: 0, rage: 0, buf: null, bufT: 0, dead: false, out: false, air: false, armorNow: false, crushNow: 0,
-    bump: null, hitDone: false, beamDmg: 0, regenT: 0, moveAmt: 0, smashes: 0, yaw });
+    bump: null, hitDone: false, beamDmg: 0, regenT: 0, moveAmt: 0, smashes: 0, wvx: 0, wvz: 0, ploughT: 0, yaw });
   f.pos.set(x, 0, z); f.vel.set(0, 0, 0); f.beam.visible = false; f.tilt.rotation.set(0, 0, 0); f.tilt.position.y = 0; f.root.visible = true;
 }
 function setState(f, s) {
@@ -91,7 +91,8 @@ function updateFighter(f, dt, inp) {
     if (f.shieldT > TUNE.shieldDelay) { f.shield = Math.min(t.shield, f.shield + TUNE.shieldRegen * dt); if (f.shieldBroken && f.shield >= t.shield * .5) f.shieldBroken = false; }
   }
   if (game.mode === 'training' && (f.regenT += dt) > 2.5) f.hp = Math.min(t.hp, f.hp + t.hp * .5 * dt);
-  f.moveAmt = 0;
+  f.moveAmt = 0; f.ploughT -= dt;
+  if (f.state !== 'idle' && f.state !== 'block') { f.vel.x += f.wvx * .6; f.vel.z += f.wvz * .6; f.wvx = f.wvz = 0; }   // walking speed carries into whatever comes next
   const canDash = inp.dash && f.dashCd <= 0 && f.energy >= TUNE.dashCost;
 
   switch (f.state) {
@@ -128,7 +129,7 @@ function updateFighter(f, dt, inp) {
       const len = Math.hypot(inp.wx, inp.wz);
       if (len > .3) f.yaw += clamp(angDiff(f.yaw, Math.atan2(inp.wx, inp.wz)), -5 * dt, 5 * dt);
       const fw = fwd(f); o.pos.set(f.pos.x + fw.x * (t.r + o.t.r * .4), t.h * .8, f.pos.z + fw.z * (t.r + o.t.r * .4)); o.yaw = f.yaw;
-      if (f.st > .55) { damage(o, 55, f); launch(o, fw.x, fw.z, 135 / o.t.mass); hitFx(o, .9, f); callout(f, 'THROW'); setState(f, 'rec'); f.recT = .3; }
+      if (f.st > TUNE.holdT) { damage(o, 55, f); launch(o, fw.x, fw.z, 135 / o.t.mass); hitFx(o, .9, f); callout(f, 'THROW'); setState(f, 'rec'); f.recT = .3; }
       break;
     }
     case 'hurt': if (f.st > f.hurtT) setState(f, 'idle'); break;
@@ -152,10 +153,12 @@ function updateFighter(f, dt, inp) {
 // Walk with the stick while facing the rival (8-way movement, like a weapon fighter).
 function walk(f, inp, dt, mul) {
   faceTo(f, f.other, f.t.turn * dt);
-  const len = Math.hypot(inp.wx || 0, inp.wz || 0); if (len < .05) return;
-  const fw = fwd(f), back = (inp.wx * fw.x + inp.wz * fw.z) / len < -.3 ? .75 : 1;
-  const sp = f.t.speed * mul * back * (f.rage > 0 ? 1.12 : 1);
-  f.pos.x += inp.wx * sp * dt; f.pos.z += inp.wz * sp * dt; f.moveAmt = Math.min(1, len) * mul;
+  const wx = inp.wx || 0, wz = inp.wz || 0, len = Math.hypot(wx, wz);
+  const fw = fwd(f), back = len > .05 && (wx * fw.x + wz * fw.z) / len < -.3 ? .75 : 1;
+  const sp = f.t.speed * mul * back * (f.rage > 0 ? 1.12 : 1) * (f.ploughT > 0 ? TUNE.ploughSlow : 1);
+  const k = Math.min(1, TUNE.accel * dt);                   // momentum: a giant does not start or stop on a dime
+  f.wvx += (wx * sp - f.wvx) * k; f.wvz += (wz * sp - f.wvz) * k;
+  f.pos.x += f.wvx * dt; f.pos.z += f.wvz * dt; f.moveAmt = Math.min(1, Math.hypot(f.wvx, f.wvz) / f.t.speed);
 }
 function startDash(f, inp) {
   const len = Math.hypot(inp.wx || 0, inp.wz || 0), fw = fwd(f);
@@ -164,12 +167,12 @@ function startDash(f, inp) {
 }
 function startMove(f, mv) { setState(f, 'attack'); f.move = mv; f.phase = 0; f.pt = 0; faceTo(f, f.other, f.t.armor ? .5 : 1.3); }
 function collideWorld(f, dt) {
-  const A = TUNE.ARENA, r = f.t.r, crush = f.crushNow || f.t.crush, p = f.pos;
+  const A = TUNE.ARENA, r = f.t.r, crush = Math.max(f.crushNow, f.t.crush, f.t.h * TUNE.crushK), p = f.pos;
   for (const b of buildings) {
     if (b.state === 2) continue;
     const hx = b.w / 2 + r, hz = b.d / 2 + r, dx = p.x - b.x, dz = p.z - b.z;
     if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
-    if (!b.wall && b.h <= crush) { wreck(b); f.vel.x *= .5; f.vel.z *= .5; continue; }        // big enough to walk straight through it
+    if (!b.wall && b.h <= crush) { wreck(b); f.vel.x *= .5; f.vel.z *= .5; f.wvx *= .4; f.wvz *= .4; f.ploughT = TUNE.ploughT; continue; }   // giants go THROUGH the city
     const px = hx - Math.abs(dx), pz = hz - Math.abs(dz);
     if (px < pz) p.x += Math.sign(dx || 1) * px; else p.z += Math.sign(dz || 1) * pz;
     if (!b.wall && f.moveAmt > .3) hurtBuilding(b, f.t.mass * f.t.mass * 60 * dt);            // lean on a building and it gives way
@@ -261,12 +264,13 @@ function beamStep(f, mv, dt) {
 function damage(d, amt) {
   if (d.dead) return;
   d.regenT = 0;
+  if (game.pace === 'giant') amt *= TUNE.giantDmg;
   if (game.mode === 'training') { d.hp = Math.max(1, d.hp - amt); return; }
   d.hp -= amt;
   if (d.hp <= 0) { d.hp = 0; d.dead = true; slowT = Math.max(slowT, .9); SFX.ko(); }
 }
 function hitFx(d, w, a) {
-  freezeT = Math.max(freezeT, (.05 + .15 * w) * (game.pace === 'fast' ? .6 : 1)); shake(.25 + .6 * w); camKick = Math.max(camKick, w);
+  freezeT = Math.max(freezeT, (.05 + .15 * w) * (game.pace === 'fast' ? .6 : game.pace === 'giant' ? 1.6 : 1)); shake(.25 + .6 * w); camKick = Math.max(camKick, w);
   sparks(d.pos.x, d.pos.y + d.t.h * .6, d.pos.z, 6 + 10 * w, a ? MAT.glow[a.pi] : MAT.white, 30 + 30 * w);
   SFX.hit(w); buzz(20 + 60 * w);
 }
@@ -312,7 +316,7 @@ function applyHit(a, d, mv, dir) {
 function launch(d, nx, nz, power) {
   dropCarry(d); setState(d, 'fly');
   d.vel.set(nx * power, 24 + power * .24, nz * power); d.pos.y = Math.max(d.pos.y, 1);
-  d.spin = rnd(5, 9) * (Math.random() < .5 ? -1 : 1); d.bounced = false; d.smashes = 0;
+  d.spin = rnd(3, 6) * (Math.random() < .5 ? -1 : 1); d.bounced = false; d.smashes = 0;
   if (power > 60) { slowT = Math.max(slowT, .3); camKick = 1; }
   SFX.whoosh();
 }
@@ -449,7 +453,7 @@ function updateClash(dt) {
 }
 
 /* ---------- poses: everything is a few joint angles, eased ---------- */
-function footstep(f) { SFX.step(f.t.mass); shake(.035 * f.t.mass * f.t.mass); if (f.t.mass > 1.5) dust(f.pos.x, f.pos.z, 2, 3); }
+function footstep(f) { SFX.step(f.t.mass); shake(.06 * f.t.mass * f.t.mass); dust(f.pos.x, f.pos.z, f.t.mass > 1.5 ? 3 : 1, 3); }
 function ease(j, x, y, k) { if (!j) return; j.rotation.x += (x - j.rotation.x) * k; j.rotation.y += (y - j.rotation.y) * k; }
 function wrapPi(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; }
 function pose(f, dt) {

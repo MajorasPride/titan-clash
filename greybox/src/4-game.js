@@ -1,6 +1,6 @@
 /* Titan Clash GREY BOX — 4-game.js: CPU brain, arena camera, HUD, rounds, menus, main loop. */
 'use strict';
-const game = { state: 'menu', prev: null, mode: 'cpu', level: 'normal', pace: 'heavy', pick: ['shield', 'kaiju'], round: 1, timer: 99, t: 0, f: [], clash: null, winner: null };
+const game = { state: 'menu', prev: null, mode: 'cpu', level: 'normal', pace: 'giant', pick: ['shield', 'kaiju'], round: 1, timer: 99, t: 0, f: [], clash: null, winner: null };
 let camKick = 0, flashT = 0, bigT = 0, last = 0;
 const cam = { ang: 0, pos: new THREE.Vector3(0, 110, 230), look: new THREE.Vector3(0, 10, 0), tmp: new THREE.Vector3() };
 const camFwd = { x: 0, z: -1 }, camRight = { x: 1, z: 0 };   // stick directions on the ground, set by the camera
@@ -71,9 +71,9 @@ function updateCamera(rdt) {
     cam.ang += clamp(angDiff(cam.ang, want), -1.1 * rdt, 1.1 * rdt);
   }
   const nx = Math.sin(cam.ang), nz = Math.cos(cam.ang), wide = camera.aspect < 1 ? 1 / Math.pow(camera.aspect, .75) : 1;
-  const dist = (30 + d * .64) * wide, h = 13 + d * .13 + my;      // low and close, so the titans look big
+  const dist = (26 + d * .6) * wide, h = 10 + d * .12 + my;        // low and close, so the titans look big
   cam.pos.lerp(cam.tmp.set(mx + nx * dist, h, mz + nz * dist), 1 - Math.exp(-4 * rdt));
-  cam.look.lerp(cam.tmp.set(mx, 13 + my, mz), 1 - Math.exp(-7 * rdt));
+  cam.look.lerp(cam.tmp.set(mx, 14 + my, mz), 1 - Math.exp(-7 * rdt));
   camera.position.copy(cam.pos);
   if (shakeAmt > .01) { camera.position.x += rnd(-1, 1) * shakeAmt * 4; camera.position.y += rnd(-1, 1) * shakeAmt * 4; }
   camera.lookAt(cam.look);
@@ -119,7 +119,8 @@ function startMatch() {
   show(el.menu, false); show(el.pause, false); show(el.hud, true); show(el.pauseBtn, true); show(el.touch, touch.on);
 }
 function startRound() {
-  resetFighter(game.f[0], -38, 0, Math.PI / 2); resetFighter(game.f[1], 38, 0, -Math.PI / 2);
+  resetFighter(game.f[0], -26, 0, Math.PI / 2); resetFighter(game.f[1], 26, 0, -Math.PI / 2);
+  sndPitch = game.pace === 'giant' ? .7 : 1;
   clearShots(); clearPickups(); game.clash = null; game.timer = TUNE.ROUND_TIME; game.state = 'intro'; game.t = 0; slowT = 0; freezeT = 0;
   const r = Math.min(2, game.round - 1);                   // the storm builds each round
   rain.material.opacity = [.18, .3, .45][r]; scene.fog.far = [560, 500, 430][r];
@@ -128,7 +129,7 @@ function startRound() {
 function checkEnd(dt) {
   const [a, b] = game.f;
   if (game.mode === 'training') { for (const f of game.f) if (f.out) resetFighter(f, f.pi ? 38 : -38, 0, f.pi ? -Math.PI / 2 : Math.PI / 2); return; }
-  game.timer -= dt;
+  game.timer -= dt * Math.min(1, TUNE.PACE[game.pace]);     // GIANT pace: the clock runs at giant speed too
   let loser = null, why = '';
   if (a.out || b.out) { loser = a.out ? a : b; why = 'RING OUT'; }
   else if (a.dead || b.dead) { loser = a.dead ? a : b; why = 'K.O.'; }
@@ -169,8 +170,8 @@ function simulate(dt) {
   const ia = inputFor(a, fdt), ib = inputFor(b, fdt); a.in = ia; b.in = ib;
   if (game.clash) updateClash(fdt);
   updateFighter(a, fdt, ia); updateFighter(b, fdt, ib); separate(a, b);
-  updateShots(fdt);
-  if (game.state === 'fight') updatePickups(fdt, game.f);
+  updateShots(fdt); updateFalling(fdt);
+  if (game.state === 'fight' && game.pace !== 'giant') updatePickups(fdt, game.f);     // no arcade pickups at GIANT pace
   pose(a, fdt); pose(b, fdt);
   if (game.state === 'fight') {
     checkEnd(dt);
@@ -190,7 +191,7 @@ function tick(rdt) {
   if (slowT > 0) slowT -= rdt;
   const dt = rdt * (slowT > 0 ? .3 : 1);
   if (freezeT > 0) freezeT -= rdt; else { simulate(dt); endFrameInput(); }       // hit-stop: the world holds still for a beat
-  updateParts(dt); updateRain(rdt, cam.look.x, cam.look.z); updateCamera(rdt); updateHUD();
+  updateParts(dt * Math.min(1, TUNE.PACE[game.pace])); updateRain(rdt, cam.look.x, cam.look.z); updateCamera(rdt); updateHUD();     // debris falls at giant speed too
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -212,15 +213,15 @@ function refreshMenu() {
   $('p1label').textContent = game.mode === '2p' ? 'Player 2' : game.mode === 'training' ? 'Dummy' : 'Rival (CPU)';
   $('levelRow').style.opacity = game.mode === 'cpu' || game.mode === 'watch' ? 1 : .35;
 }
-function savePrefs() { try { localStorage.setItem('tc-greybox', JSON.stringify({ pick: game.pick, mode: game.mode, level: game.level, pace: game.pace })); } catch (e) { } }
+function savePrefs() { try { localStorage.setItem('tc-greybox-2', JSON.stringify({ pick: game.pick, mode: game.mode, level: game.level, pace: game.pace })); } catch (e) { } }
 function initMenu() {
-  try { const s = JSON.parse(localStorage.getItem('tc-greybox') || 'null'); if (s && TYPES[s.pick[0]] && TYPES[s.pick[1]]) Object.assign(game, s); } catch (e) { }
+  try { const s = JSON.parse(localStorage.getItem('tc-greybox-2') || 'null'); if (s && TYPES[s.pick[0]] && TYPES[s.pick[1]]) Object.assign(game, s); } catch (e) { }
   const fighters = Object.keys(TYPES).map(k => [k, TYPES[k].name, TYPES[k].blurb]);
   optionRow('p0row', fighters, () => game.pick[0], v => game.pick[0] = v);
   optionRow('p1row', fighters, () => game.pick[1], v => game.pick[1] = v);
   optionRow('modeRow', [['cpu', 'VS CPU'], ['2p', '2 players', 'One keyboard or two gamepads'], ['training', 'Training', 'Dummy stands still'], ['watch', 'Watch', 'CPU vs CPU']], () => game.mode, v => game.mode = v);
   optionRow('levelRow', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => game.level, v => game.level = v);
-  optionRow('paceRow', [['heavy', 'Heavy', 'Slow and weighty'], ['fast', 'Fast', 'Quicker fights']], () => game.pace, v => game.pace = v);
+  optionRow('paceRow', [['giant', 'Giant', 'Slow and realistic. Feel the weight'], ['heavy', 'Arcade', 'Quicker and snappier'], ['fast', 'Fast', 'Quickest']], () => game.pace, v => game.pace = v);
   refreshMenu();
   $('startBtn').onclick = startMatch;
   $('resumeBtn').onclick = togglePause;
@@ -254,7 +255,7 @@ function initTouch() {
 /* ---------- start ---------- */
 initWorld(); initMenu(); initTouch();
 Object.assign(TC, { game, TUNE, TYPES, buildings, stats, shots, pickups,
-  start(p0, p1, mode, level, pace) { game.pick = [p0, p1]; game.mode = mode || 'watch'; game.level = level || 'normal'; game.pace = pace || 'heavy'; startMatch(); },
+  start(p0, p1, mode, level, pace) { game.pick = [p0, p1]; game.mode = mode || 'watch'; game.level = level || 'normal'; game.pace = pace || 'heavy'; startMatch(); },   // tests default to ARCADE pace so step counts stay short
   step(n, dt) { dt = dt || 1 / 60; for (let i = 0; i < n; i++) tick(dt); } });
 window.TC = TC;
 requestAnimationFrame(frame);

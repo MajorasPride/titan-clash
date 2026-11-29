@@ -44,9 +44,9 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 
       // 5 rip up a building, throw it
       [p, q] = setup('kaiju', 'shield', 0, 0, 60, 0);
-      const b = TC.buildings.find(x => x.state < 2 && !x.wall && x.h <= p.t.lift && Math.max(x.w, x.d) <= 26);
+      const b = TC.buildings.find(x => x.state < 2 && !x.wall && x.h <= p.t.lift && Math.max(x.w, x.d) <= 26 && Math.abs(x.x) < 100 && Math.abs(x.z) < 100);
       p.pos.set(b.x - b.w / 2 - p.t.r - 2, 0, b.z); q.pos.set(p.pos.x - 50, 0, b.z); TC.step(2); TC.inputs[0] = once('grab'); TC.step(50);
-      const carried = !!p.carry; TC.inputs[0] = once('light'); const hp0 = q.hp; TC.step(150);
+      const carried = !!p.carry; p.pos.set(-20, 0, 0); q.pos.set(20, 0, 0); TC.step(30); TC.inputs[0] = once('light'); const hp0 = q.hp; TC.step(150);   // throw it across the open crossing
       out.building = { carried, thrown: !p.carry, hpLost: Math.round(hp0 - q.hp) };
 
       // 6 clash: both swing heavy at once
@@ -78,10 +78,21 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
       // 12 dash costs energy and moves
       [p, q] = setup('shield', 'gun', 0, 0, 60, 0); const x0 = p.pos.x; TC.inputs[0] = () => ({ wx: -1, wz: 0, dash: true }); TC.step(20); out.dash = Math.round(x0 - p.pos.x);
 
+      // 13 giants go through the city: a mech walks straight through a building shorter than 3/4 of its height
+      [p, q] = setup('shield', 'gun', 0, 0, 0, -60);
+      const low = TC.buildings.find(x => x.state < 2 && !x.wall && x.h <= p.t.h * TC.TUNE.crushK - 1 && x.h > 6);
+      p.pos.set(low.x - low.w / 2 - p.t.r - 6, 0, low.z); q.pos.set(low.x + 80, 0, low.z); TC.step(2); TC.inputs[0] = () => ({ wx: 1, wz: 0 }); TC.step(150);
+      out.walkThrough = { wrecked: low.state === 2, passed: p.pos.x > low.x };
+
+      // 14 GIANT pace: same hit, half speed, so the flight lasts about twice as long in real frames
+      const flight = pace => { TC.start('kaiju', 'gun', 'training', 'normal', pace); TC.inputs = [idle, idle]; TC.step(pace === 'giant' ? 220 : 110);
+        const [a2, b2] = G.f; a2.pos.set(0, 0, 0); b2.pos.set(14, 0, 0); TC.step(2); TC.inputs[0] = once('heavy'); let n = 0; for (let i = 0; i < 900; i++) { TC.step(1); if (b2.state === 'fly') n++; } return n; };
+      out.giant = { arcade: flight('heavy'), giant: flight('giant') };
+
       // CPU vs CPU: every pair, 60 seconds of game time each
       const names = Object.keys(TC.TYPES); out.cpu = []; let bad = 0;
       for (const a of names) for (const c of names) {
-        TC.inputs = [null, null]; TC.start(a, c, 'watch', 'hard');
+        TC.inputs = [null, null]; TC.start(a, c, 'watch', 'hard', a < c ? 'giant' : 'heavy');
         for (let i = 0; i < 3600 && G.state !== 'matchEnd'; i++) {
           TC.step(1);
           for (const f of G.f) if (![f.pos.x, f.pos.y, f.pos.z, f.hp, f.yaw].every(Number.isFinite) || Math.abs(f.pos.x) > 400 || Math.abs(f.pos.z) > 400) bad++;
@@ -104,6 +115,8 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
     ok(tag + 'no stun-lock', r.noStunLock);
     ok(tag + 'beast pounce and charge', r.beast.pounce > 0 && r.beast.charge > 0, r.beast);
     ok(tag + 'dash moves', r.dash > 8, r.dash);
+    ok(tag + 'titans walk through small buildings', r.walkThrough.wrecked && r.walkThrough.passed, r.walkThrough);
+    ok(tag + 'GIANT pace is slower', r.giant.giant > r.giant.arcade * 1.5, r.giant);
     ok(tag + 'CPU fights stay sane (no NaN, nobody leaves the map)', r.bad === 0, r.bad);
     if (size.width === 1280) for (const line of r.cpu) console.log('     ' + line);
     await page.close();

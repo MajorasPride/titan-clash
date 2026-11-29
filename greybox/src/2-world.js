@@ -1,7 +1,7 @@
 /* Titan Clash GREY BOX — 2-world.js: the scene, the grey city, breakable buildings, debris, pickups, rain. */
 'use strict';
 let renderer, scene, camera, sun, hemi, boxGeo, rain;
-const buildings = [], parts = [], pickups = [];
+const buildings = [], parts = [], pickups = [], falling = [];
 const MAT = {};
 const TEAM = [0x37d6ff, 0xff7a2e];                    // player 1 glow, player 2 glow
 const LOW = matchMedia('(pointer:coarse)').matches;   // phones: fewer effects, no shadows
@@ -67,7 +67,7 @@ function addBuilding(x, z, w, d, h, shade, wall) {
 // Same city every time (fixed seed). Cells are 34 wide; the two centre avenues and the crossing stay open.
 function buildCity() {
   for (const b of buildings) { scene.remove(b.mesh); if (b.rub) scene.remove(b.rub); }
-  buildings.length = 0; stats.wrecked = 0;
+  buildings.length = 0; falling.length = 0; stats.wrecked = 0;
   const R = seeded(7), C = 34, A = TUNE.ARENA;
   for (let gx = -4; gx <= 4; gx++) for (let gz = -4; gz <= 4; gz++) {
     if (gx === 0 || gz === 0 || (Math.abs(gx) <= 1 && Math.abs(gz) <= 1)) continue;
@@ -101,12 +101,21 @@ function hurtBuilding(b, amt) {
 }
 function wreck(b, quiet) {
   if (b.state === 2) return;
-  b.state = 2; b.mesh.visible = false; stats.wrecked++;
+  b.state = 2; stats.wrecked++;                      // gone for collisions right away; the collapse itself takes time (updateFalling)
   b.rub = new THREE.Mesh(boxGeo, MAT.rubble); b.rub.scale.set(b.w * 1.1, 1.4, b.d * 1.1); b.rub.position.set(b.x, .7, b.z); b.rub.receiveShadow = !LOW; scene.add(b.rub);
-  if (quiet) return;
-  debris(b.x, b.h * .5, b.z, clamp(b.h / 2.5, 6, 18), b.w * .6, 30 + b.h * .5);
-  dust(b.x, b.z, 8, b.w * .5);
+  if (quiet) { b.mesh.visible = false; return; }
+  b.fallT = 0; b.fallDur = 1 + b.h * .025; b.tiltX = rnd(-.25, .25); b.tiltZ = rnd(-.25, .25); b.puff = 0; falling.push(b);
+  debris(b.x, b.h * .6, b.z, clamp(b.h / 4, 4, 10), b.w * .6, 22 + b.h * .3);
   SFX.crash(clamp(b.h / 40, .4, 1)); shake(clamp(b.h / 60, .25, .8));
+}
+// A wrecked building sinks into its own dust and leans as it goes, instead of popping out of existence.
+function updateFalling(dt) {
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const b = falling[i]; b.fallT += dt; const p = Math.min(1, b.fallT / b.fallDur), e = p * p, h = Math.max(.5, b.h * (1 - e));
+    b.mesh.scale.y = h; b.mesh.position.y = h / 2; b.mesh.rotation.x = b.tiltX * e; b.mesh.rotation.z = b.tiltZ * e;
+    if ((b.puff -= dt) <= 0) { b.puff = .12; dust(b.x, b.z, 3, b.w * .6); debris(b.x, h, b.z, 2, b.w * .5, 14); shake(.06); }
+    if (p >= 1) { b.mesh.visible = false; falling.splice(i, 1); dust(b.x, b.z, 6, b.w * .7); }
+  }
 }
 function pointFree(x, z, r) {
   for (const b of buildings) if (b.state < 2 && Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r) return false;

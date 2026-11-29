@@ -11,7 +11,12 @@ const TUNE = {
   ARENA: 155,              // half the width of the city square
   GRAV: 130,
   ROUND_TIME: 99, WINS: 2, // best of 3
-  PACE: { heavy: 1, fast: 1.45 },   // "fast" is the quicker fight mode
+  PACE: { giant: .5, heavy: 1, fast: 1.45 },   // how fast time runs. GIANT = everything at half speed, so mass reads as huge
+  giantDmg: 1.3,           // GIANT pace only: hits do more, so slow fights do not drag
+  crushK: .75,             // every titan walks straight through buildings up to this share of its own height
+  ploughSlow: .45, ploughT: .4,   // ...but ploughing through one slows it for a moment
+  accel: 5,                // walking has momentum: how fast a titan reaches full speed (lower = heavier)
+  holdT: .9,               // seconds a grabbed rival is held overhead before the throw
   parry: 0.2,              // block this soon before a hit lands = parry
   blockChip: 0.2,          // share of damage that still gets through a block
   blockDrain: 0.7,         // share of damage taken off the shield bar
@@ -117,8 +122,10 @@ function audioInit() {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { AC = null; }
 }
+let sndPitch = 1;          // GIANT pace plays every sound lower and longer
 function tone(f0, f1, dur, vol, type) {
   if (!AC || !soundOn) return;
+  f0 *= sndPitch; f1 *= sndPitch; dur /= sndPitch;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
@@ -126,6 +133,7 @@ function tone(f0, f1, dur, vol, type) {
 }
 function noise(dur, vol, freq) {
   if (!AC || !soundOn) return;
+  freq *= sndPitch; dur /= sndPitch;
   const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; s.playbackRate.value = .6 + Math.random() * .6;
   f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .2), t + dur);

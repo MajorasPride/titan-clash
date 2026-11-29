@@ -4,7 +4,19 @@ Built Nov 29, 2026 by Fable with MajorasPride. This is the fresh rebuild of Tita
 
 - Play it: open `greybox/index.html` (double-click works). After the next Push Day it will also be at https://majoraspride.github.io/titan-clash/greybox/
 - Private preview (before Push Day): https://claude.ai/artifact/9WXzUpxBw34WBzszkiy4Wf
-- Status: **built, waiting for his play test** (keep / change / cut).
+- Status: **version 0.2 built, waiting for his second play test** (keep / change / cut).
+
+## Play test 1 (his words, Nov 29) and what changed in 0.2
+> "Nah, i dont like that at all" ... "Just doesnt feel like how i envisioned. I wanted slow realstic throws and punches like feel giants goibg through the city"
+
+So 0.1 was too quick and arcade-like. Version 0.2 changes the feel, not the feature list:
+- **GIANT pace is the new default.** Everything runs at half speed (punch wind-ups about 1 second, a throw is held overhead for almost 2 seconds, bodies fly in long slow arcs, debris falls slowly), sounds are deeper, hit-stop is longer. Hits do 30% more at this pace so slow fights do not drag. The old speed is still there as ARCADE, plus FAST.
+- **Giants go through the city.** Every titan now walks straight through any building shorter than 3/4 of its own height. Ploughing through one slows it for a moment. Taller buildings still have to be leaned on, punched or smashed.
+- **Buildings collapse, they do not pop.** A wrecked building sinks into its own dust and leans over about 1 to 2 seconds, throwing debris the whole way.
+- **Momentum.** Walking builds up and bleeds off speed, and walking speed carries into a punch.
+- Camera lower and closer, heavier footsteps, slower tumbling in the air, fighters start closer together, no pickups at GIANT pace.
+
+Feedback questions for play test 2: Is GIANT pace the slow, realistic feel you pictured, or still not it? If not, what is the closest thing you have seen (a movie scene, a game, a clip)? Is walking through buildings right? Are punches slow enough, or too slow to be fun?
 
 ## His brief (his own words, Nov 29)
 > "We can even have a faster fight one. But i was thinking kaiju and mechs would feel like big throw through city monster game. I want a game, but keep it basic, just basics like no skins, but we make it feel like pacific rim or godzilla king of monsters"
@@ -22,7 +34,7 @@ He also picked all four mechanic sets: the GDD combat set, size matters, city to
 | GDD combat set | Light chain (3 hits), heavy, special (costs energy), grab, shield bar, dash, no stun-lock (4th hit in a row pops the victim free, and chains push the victim out of reach), auto-guard (missiles hit the shield bar first), Brace + Clash (two heavies meet, mash to win). |
 | Heavy feel | Wind-ups, hit-stop, slow motion on big launches, camera shake and zoom punch, footstep thumps, dust, phone vibration. |
 | Modes | VS CPU (easy / normal / hard), 2 players on one screen (no split needed, the camera holds both), Training, Watch (CPU vs CPU). Best of 3, 99 second rounds, the storm builds each round. |
-| Pace | HEAVY (default) or FAST (about 45% quicker, shorter hit-stop). This is his "faster fight one". |
+| Pace | GIANT (default, half speed, slow and realistic), ARCADE (the 0.1 speed) or FAST (his "faster fight one"). |
 | Controls | Keyboard for 2 players, gamepads, and touch (stick on the left, 6 buttons on the right). List is in the menu under "How to play". |
 
 Left out on purpose (grey box): medium attack, the 1 / 2 / 3 abilities, stances, ultimates and cutscenes, weather effects on fighters, civilians, news crew, voices, split screen, real models. All of these are still in the GDD plan.
@@ -46,14 +58,13 @@ Overall wins: shield 33%, gun 67%, kaiju 58%, beast 42%. Small sample, so treat 
 3. **Tester:** play it and say keep, change or cut. Feedback questions:
    - Does being thrown through buildings feel like Pacific Rim / King of the Monsters? Too floaty, too short, about right?
    - Does the kaiju feel devastating and the mech feel quick? Is the kaiju fun or just slow?
-   - HEAVY or FAST pace: which one should be the default?
    - Is the side-on camera right, or too close / too far / too low?
    - Ripping up and throwing buildings: fun or fiddly?
    - Ring out into the bay: keep, change, or cut?
    - Are the phone buttons in reach? Anything you kept pressing by accident?
 
 ## Open questions (answer when ready, cheap model is fine)
-- Q1 Which pace is the default, HEAVY or FAST?
+- Q1 Is GIANT the right default pace after play test 2?
 - Q2 Medium attack and the 1 / 2 / 3 abilities: add them to the grey box next, or lock the basics first?
 - Q3 Engine: stay in the browser (three.js, works on phone by link) or move to Godot on the new PC? The grey box is small enough to port either way. Not decided; no research run yet.
 - Q4 Roster picks G1 to G3 from the GDD are still open; the grey stand-ins do not depend on them.
