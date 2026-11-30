@@ -19,7 +19,7 @@
    5. CAMERA       FOV punch-in on heavy hits, phone rumble (Android), deep bass boom on heavies.
    6. BIGGER       camera sits lower and looks up at the titans (low angle = huge), ~6° narrower view.
    ===================================================================== */
-const HV={weight:true, windup:true, momentum:true, flying:true, cam:true, bigger:true,
+const HV={momentum:true, flying:true, cam:true, bigger:true,
  speed:.85, turn:6.5, accel:4.2, decel:5.5, punch:0, slowT:0, _fb:null, _cp:null};
 
 // ---- deep bass boom (WebAudio, no files) ----
@@ -29,39 +29,7 @@ function hvBass(k){ if(!HV.cam||!Snd.ok||!Snd.ok()) return; try{ const c=Snd.ctx
   o.connect(g); g.connect(Snd.m||c.destination); o.start(t); o.stop(t+.8+.4*k); }catch(_){} }
 function hvRumble(ms){ if(!HV.cam||!navigator.vibrate) return; try{ navigator.vibrate(ms); }catch(_){} }
 
-// ---- 1 + 5: hit weight (outermost takeHit wrapper) ----
-{ const oTH=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){
-  const core=!cont&&src&&src.def&&src!==HZ&&typeof CINE!=='undefined'&&!CINE.on&&src.atk&&src.atk.id!=='ultimate'&&src.atk.id!=='super';
-  if(!core||!HV.weight) return oTH.call(this,src,dmg,kb,launch,cont,dir);
-  const c=feelClass(src), huge=kb>=60||launch>=20;
-  const F0={scale:FLOW.scale,cap:FLOW.cap,bigCap:FLOW.bigCap,recent:FLOW.recent}, s0=game.shake||0, hp0=this.hp;
-  if(c==='light'){ FLOW.scale=.5; FLOW.cap=.035; dmg*=.85; }
-  else if(c==='medium'){ FLOW.scale=.85; FLOW.cap=.08; }
-  else { FLOW.scale=1.25; FLOW.cap=.17; FLOW.bigCap=.26; FLOW.recent=0; dmg*=1.15; kb*=1.2; launch=launch?launch*1.1:launch; }
-  const r=oTH.call(this,src,dmg,kb,launch,cont,dir);
-  FLOW.scale=F0.scale; FLOW.cap=F0.cap; FLOW.bigCap=F0.bigCap; if(c==='heavy') FLOW.recent+=F0.recent;
-  const ds=(game.shake||0)-s0; if(ds>0) game.shake=s0+ds*({light:.45,medium:.9,heavy:1.35}[c]);
-  if(this.hp<hp0){ const mine=src===game.p||this===game.p||game.vs2;
-   if(c==='heavy'||huge){ HV.punch=Math.max(HV.punch,huge?1.6:1); hvBass(huge?1.6:1); if(mine) hvRumble(huge?70:40); }
-   else if(mine) hvRumble(c==='medium'?18:8);
-   if(huge&&HV.flying) HV.slowT=Math.max(HV.slowT,.28); }
-  return r; }; }
-
-// ---- 2: wind-up, commitment, follow-through ----
-{ const oU=FP.updateAtk; FP.updateAtk=function(dt){ const a=this.atk;
-  if(!HV.windup||!a||a.hitAt==null||a.id==='ultimate'||a.id==='super'||(typeof CINE!=='undefined'&&CINE.on)) return oU.call(this,dt);
-  const c=feelClass({atk:a,F:this.F}); let k=1;
-  if(a.t<a.hitAt) k=c==='heavy'?.7:c==='medium'?.85:1;           // longer wind-up
-  else if(!a.landed&&c==='heavy') k=.8;                             // whiffed heavy: slower recovery (punishable)
-  const before=a.t; oU.call(this,dt*k);
-  if(this.atk===a&&before<a.hitAt&&a.t>=a.hitAt&&c!=='light') this._ft={t:0,big:c==='heavy'?1:.6};   // follow-through starts
-  return; }; }
-{ const oA=v8Anim; v8Anim=function(f,dt){ oA(f,dt); if(!f.root||(typeof CINE!=='undefined'&&CINE.on)) return;
-  let off=0; const a=f.atk;
-  if(HV.windup&&!f.grabbedBy&&!f.flying){
-   if(a&&a.hitAt!=null&&a.t<a.hitAt&&a.id!=='ultimate'){ const c=feelClass({atk:a,F:f.F}); if(c!=='light') off=-(c==='heavy'?.11:.06)*Math.sin(Math.min(1,a.t/a.hitAt)*Math.PI*.5); }   // lean back, loading the hit
-   if(f._ft){ f._ft.t+=dt; const q=f._ft.t/.32; if(q>=1) f._ft=null; else off+=Math.sin(q*Math.PI)*.14*f._ft.big; } }  // lean in through it
-  f.root.rotation.x+=off-(f._hvOff||0); f._hvOff=off; }; }
+// ---- 1 + 2 (hit weight, wind-up) were replaced by CORE 2's move sheet in Sandbox 36 (36-core2.js). Old code: git history, commit before Sandbox 36. ----
 
 // ---- 3 + 4: momentum, slower walk/turn, footsteps, landings, skid dust ----
 { const oUp=FP.update; FP.update=function(dt,inp,opp){
@@ -76,7 +44,7 @@ function hvRumble(ms){ if(!HV.cam||!navigator.vibrate) return; try{ navigator.vi
   if(HV.momentum&&this.onGround&&!this.dead&&this.moveAmt>.25&&!this.hidden){
    this._stepT=(this._stepT==null?.3:this._stepT)-dt*(.8+this.moveAmt*1.1);
    if(this._stepT<=0){ this._stepT=.55; this._side=-(this._side||1); const s=this._side*(this.radius?this.radius()*.45:2), fx=Math.cos(this.yaw)*s, fz=-Math.sin(this.yaw)*s;
-    dust(this.pos.x+fx,this.pos.z+fz,1.5+this.moveAmt,3); if(HV.cam){ game.shake=Math.max(game.shake||0,this.kaiju?.14:.1); hvBass(.22); } } }
+    dust(this.pos.x+fx,this.pos.z+fz,1.5+this.moveAmt,3); if(HV.cam){ game.shake=Math.max(game.shake||0,(this.kaiju?.2:.14)*C2.weight); hvBass(.22*C2.weight); } } }
   if(HV.momentum&&wasAir&&this.onGround&&!this.dead){ const drop=(this._airTop||py)-this.pos.y; this._airTop=null;
    if(drop>3){ const k=Math.min(1.5,drop/10); dust(this.pos.x,this.pos.z,5+4*k,8); ring(this.pos.x,.3,this.pos.z,8+8*k,0xd8c8b0,.35); if(HV.cam){ game.shake=Math.max(game.shake||0,.4+.5*k); hvBass(.5+.5*k); } } }
   if(!this.onGround) this._airTop=Math.max(this._airTop==null?this.pos.y:this._airTop,this.pos.y);
@@ -107,7 +75,7 @@ function hvRumble(ms){ if(!HV.cam||!navigator.vibrate) return; try{ navigator.vi
   return r; }; }
 
 // ---- ⚙ menu: HEAVY FEEL (NEW) switches ----
-const HVS=[['HIT WEIGHT','weight'],['WIND-UP','windup'],['MOMENTUM','momentum'],['SENT FLYING','flying'],['CAMERA + RUMBLE','cam'],['BIGGER','bigger']];
+const HVS=[['MOMENTUM','momentum'],['SENT FLYING','flying'],['CAMERA + RUMBLE','cam'],['BIGGER','bigger']];
 function hvUI(){ const m=el('sbMenu'); if(!m||m.querySelector('[data-hv]')) return; const kit=el('sbKit'); if(!kit) return;
  const d=document.createElement('div'); d.className='sec';
  d.innerHTML=`<div class="lbl">HEAVY FEEL (NEW · SANDBOX 25) — tap to turn each part off and compare</div><div class="row">${HVS.map((c,i)=>`<button data-hv="${i}">${c[0]}</button>`).join('')}<button data-hv="all">ALL OFF / ON</button></div>`;

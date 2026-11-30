@@ -25,6 +25,19 @@ On screen during the fight: only the **⚙ SANDBOX** button (top left) and a sma
 Feedback is the most important part. After every sandbox test, Claude asks the feedback questions from the Game Plan ("Feedback questions": the core set plus the set for what was built) and logs the answers here before anything moves into the game.
 
 ## Sandbox log (newest first)
+### Sandbox 36 to 38 (Nov 30, 2026): CORE 2 (new combat core), LOCK-UP + THROWS, BRACE + CLASH
+Status: **testing**. Feedback: waiting (he has not played any of it yet; the first Sandbox 36 file from the morning was never pushed and is replaced by this build). Code: `sandbox/src/36-core2.js`, `37-lockup.js`, `38-brace-clash.js`; hit weight + wind-up removed from `25-heavy-feel.js`. Sandbox only. MajorasPride (Nov 30): swap the combat core, keep everything else; picked per-move rows for all titans, giant weight pass, lock-up + throws, brace + clash.
+- **Core 2 (36):** one MOVE SHEET decides how every hit feels. Every move of every titan has its own row (wind-up, recovery, whiff recovery, damage, push, launch, hit pause, shake, body lean, armor). A row = class row (light / medium / heavy, `C2_CLASS`) x titan weight (`C2_TITAN`) x its own tuning (`C2_TUNE`). Combo enders have their own rows (key ends in `!`). Dials: SLOWER / HEAVIER / FARTHER (`C2.slow`, `C2.weight`, `C2.fly`). ⚙ > CORE 2 shows the sheet for whoever you play: tap L/M/H to change a move's class, − + its wind-up. `C2.on=false` = the game's own v8.5 feel.
+- **Also in 36:** heavy wind-ups shrug off light hits (armor); COUNTER HIT (medium / heavy landing on someone winding up = sent flying); THROUGH THE BUILDING (a titan sent flying breaks what it hits and keeps going, losing speed each time); Core 2 owns the hit pause (the game's stacked pause setters are muted while it handles a hit); footstep shake follows the HEAVIER dial.
+- **Deleted:** Sandbox 25's HIT WEIGHT and WIND-UP patches (and their ⚙ buttons). The game's own combo-feel / hit-pause patches (`game/tools/v8-src/41`, `48`) are untouched because the sandbox never edits the game; Core 2 overrides them while on. Deleting those is a step for when Core 2 moves into the game.
+- **Lock-up + throws (37):** GRAB right in front of the rival, both grounded = LOCK-UP. Mash any attack; the bar shows who is ahead; the one ahead shoves the other backward through buildings. Win = slow HEAVE (lift overhead, turn to the nearest building, throw through about 3 buildings). Even at 3.2 s = BREAK. Farther away GRAB is still each titan's own grab. CPU titans start lock-ups. `LK.on`, `LK.dur`, `LK.heave`.
+- **Brace + clash (38):** hold BLOCK standing still 0.3 s = BRACED: light / medium hits barely move you and the attacker bounces off; a heavy breaks the brace (stagger, no launch). Two medium or two heavy hits meeting head-on = CLASH (shockwave, both skid apart, nearby buildings take it). `BC.on`, `BC.t`.
+- Bot check (headless Chrome, `sandbox/tools/core2-test/`): 48 rows built, none broken; wind-up frames kclaw 19 (was 17), ktailwhip 40 (28), kjaw 44 (28); lock-up win throws the rival 39 units through a building; no-mash lock-up ends in BREAK at 3.2 s; CPU wins a lock-up against an idle player; brace bounces a light; mirrored mediums CLASH; heavy wind-up keeps going through a light; all off when CORE 2 is off; menu switches, dials and class button work; 2-minute random-input soak vs the fighting CPU with a titan swap: no page errors, no NaN. The 3 console errors (2 font/network, 1 software-GL shader) are the same in the previous build.
+- Not checked: how it looks and feels (headless Chrome draws a blank scene), the lock-up and heave poses on each kit body, phone touch mashing, 2-player.
+- Not done: the player choosing the throw direction (auto-aims at the nearest building), throws for ASHVIN's own grabs, the CPU bracing on purpose, a beam clash, saving sheet edits.
+- **Feedback questions:** Do heavies feel like a giant committing, or just slow? Is the hit pause on heavies too long? Is mashing in the lock-up fun, and is 3.2 s right? Does the heave feel slow and heavy enough? Did you ever brace on purpose? Which single move feels most wrong (so its row gets tuned first)?
+- **Why does it work (his checkpoint question):** why can one move sheet run light, medium and heavy hits instead of three separate sets of code?
+
 ### Sandbox 34 + 35 (Nov 23, 2026): WATERFRONT SCENERY, FACE THE RIVAL, PICKUPS + RAGE
 Status: **testing**. Feedback: waiting. Code: `sandbox/src/34-neon-city-landmarks.js`, `35-pickups.js`, one line in `32-arena-cam.js`. Sandbox only. MajorasPride: "all of them, keep building", "add new fun things too".
 - **Waterfront (34), looks only, just outside the fight ring:** elevated HARBOR TRAIN (viaduct, 3 stations, a 3-car train that runs back and forth and waits at each station), turning FERRIS WHEEL, CRUISE SHIP at a pier, BAY TORII in the water, BEACON SPIRE (west skyline), RED-WHITE BROADCAST TOWER (east skyline). No collisions yet; you can't hit the rail or throw the train cars yet. `NCL.on`.
@@ -8778,7 +8791,7 @@ function spdSync(){ document.querySelectorAll('#sbMenu [data-spd]').forEach(b=>b
 
 /* Which sandbox build is this? Shown small in the top-right corner and in the ⚙ menu, so an old (cached) copy is easy to spot.
    Bump SB_BUILD every time the sandbox is pushed. */
-const SB_BUILD='30 · Nov 13';
+const SB_BUILD='38 · Nov 30';
 { const d=document.createElement('div'); d.id='sbVer'; d.textContent='SANDBOX '+SB_BUILD;
   d.style.cssText="position:fixed;right:8px;bottom:6px;z-index:25;font:10px/1 'Russo One',sans-serif;letter-spacing:1px;color:#9fb3c8;opacity:.75;pointer-events:none";
   document.body.appendChild(d); }
@@ -9022,7 +9035,7 @@ function cmpSync(){ document.querySelectorAll('#sbMenu [data-cmp]').forEach(b=>b
    5. CAMERA       FOV punch-in on heavy hits, phone rumble (Android), deep bass boom on heavies.
    6. BIGGER       camera sits lower and looks up at the titans (low angle = huge), ~6° narrower view.
    ===================================================================== */
-const HV={weight:true, windup:true, momentum:true, flying:true, cam:true, bigger:true,
+const HV={momentum:true, flying:true, cam:true, bigger:true,
  speed:.85, turn:6.5, accel:4.2, decel:5.5, punch:0, slowT:0, _fb:null, _cp:null};
 
 // ---- deep bass boom (WebAudio, no files) ----
@@ -9032,39 +9045,7 @@ function hvBass(k){ if(!HV.cam||!Snd.ok||!Snd.ok()) return; try{ const c=Snd.ctx
   o.connect(g); g.connect(Snd.m||c.destination); o.start(t); o.stop(t+.8+.4*k); }catch(_){} }
 function hvRumble(ms){ if(!HV.cam||!navigator.vibrate) return; try{ navigator.vibrate(ms); }catch(_){} }
 
-// ---- 1 + 5: hit weight (outermost takeHit wrapper) ----
-{ const oTH=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){
-  const core=!cont&&src&&src.def&&src!==HZ&&typeof CINE!=='undefined'&&!CINE.on&&src.atk&&src.atk.id!=='ultimate'&&src.atk.id!=='super';
-  if(!core||!HV.weight) return oTH.call(this,src,dmg,kb,launch,cont,dir);
-  const c=feelClass(src), huge=kb>=60||launch>=20;
-  const F0={scale:FLOW.scale,cap:FLOW.cap,bigCap:FLOW.bigCap,recent:FLOW.recent}, s0=game.shake||0, hp0=this.hp;
-  if(c==='light'){ FLOW.scale=.5; FLOW.cap=.035; dmg*=.85; }
-  else if(c==='medium'){ FLOW.scale=.85; FLOW.cap=.08; }
-  else { FLOW.scale=1.25; FLOW.cap=.17; FLOW.bigCap=.26; FLOW.recent=0; dmg*=1.15; kb*=1.2; launch=launch?launch*1.1:launch; }
-  const r=oTH.call(this,src,dmg,kb,launch,cont,dir);
-  FLOW.scale=F0.scale; FLOW.cap=F0.cap; FLOW.bigCap=F0.bigCap; if(c==='heavy') FLOW.recent+=F0.recent;
-  const ds=(game.shake||0)-s0; if(ds>0) game.shake=s0+ds*({light:.45,medium:.9,heavy:1.35}[c]);
-  if(this.hp<hp0){ const mine=src===game.p||this===game.p||game.vs2;
-   if(c==='heavy'||huge){ HV.punch=Math.max(HV.punch,huge?1.6:1); hvBass(huge?1.6:1); if(mine) hvRumble(huge?70:40); }
-   else if(mine) hvRumble(c==='medium'?18:8);
-   if(huge&&HV.flying) HV.slowT=Math.max(HV.slowT,.28); }
-  return r; }; }
-
-// ---- 2: wind-up, commitment, follow-through ----
-{ const oU=FP.updateAtk; FP.updateAtk=function(dt){ const a=this.atk;
-  if(!HV.windup||!a||a.hitAt==null||a.id==='ultimate'||a.id==='super'||(typeof CINE!=='undefined'&&CINE.on)) return oU.call(this,dt);
-  const c=feelClass({atk:a,F:this.F}); let k=1;
-  if(a.t<a.hitAt) k=c==='heavy'?.7:c==='medium'?.85:1;           // longer wind-up
-  else if(!a.landed&&c==='heavy') k=.8;                             // whiffed heavy: slower recovery (punishable)
-  const before=a.t; oU.call(this,dt*k);
-  if(this.atk===a&&before<a.hitAt&&a.t>=a.hitAt&&c!=='light') this._ft={t:0,big:c==='heavy'?1:.6};   // follow-through starts
-  return; }; }
-{ const oA=v8Anim; v8Anim=function(f,dt){ oA(f,dt); if(!f.root||(typeof CINE!=='undefined'&&CINE.on)) return;
-  let off=0; const a=f.atk;
-  if(HV.windup&&!f.grabbedBy&&!f.flying){
-   if(a&&a.hitAt!=null&&a.t<a.hitAt&&a.id!=='ultimate'){ const c=feelClass({atk:a,F:f.F}); if(c!=='light') off=-(c==='heavy'?.11:.06)*Math.sin(Math.min(1,a.t/a.hitAt)*Math.PI*.5); }   // lean back, loading the hit
-   if(f._ft){ f._ft.t+=dt; const q=f._ft.t/.32; if(q>=1) f._ft=null; else off+=Math.sin(q*Math.PI)*.14*f._ft.big; } }  // lean in through it
-  f.root.rotation.x+=off-(f._hvOff||0); f._hvOff=off; }; }
+// ---- 1 + 2 (hit weight, wind-up) were replaced by CORE 2's move sheet in Sandbox 36 (36-core2.js). Old code: git history, commit before Sandbox 36. ----
 
 // ---- 3 + 4: momentum, slower walk/turn, footsteps, landings, skid dust ----
 { const oUp=FP.update; FP.update=function(dt,inp,opp){
@@ -9079,7 +9060,7 @@ function hvRumble(ms){ if(!HV.cam||!navigator.vibrate) return; try{ navigator.vi
   if(HV.momentum&&this.onGround&&!this.dead&&this.moveAmt>.25&&!this.hidden){
    this._stepT=(this._stepT==null?.3:this._stepT)-dt*(.8+this.moveAmt*1.1);
    if(this._stepT<=0){ this._stepT=.55; this._side=-(this._side||1); const s=this._side*(this.radius?this.radius()*.45:2), fx=Math.cos(this.yaw)*s, fz=-Math.sin(this.yaw)*s;
-    dust(this.pos.x+fx,this.pos.z+fz,1.5+this.moveAmt,3); if(HV.cam){ game.shake=Math.max(game.shake||0,this.kaiju?.14:.1); hvBass(.22); } } }
+    dust(this.pos.x+fx,this.pos.z+fz,1.5+this.moveAmt,3); if(HV.cam){ game.shake=Math.max(game.shake||0,(this.kaiju?.2:.14)*C2.weight); hvBass(.22*C2.weight); } } }
   if(HV.momentum&&wasAir&&this.onGround&&!this.dead){ const drop=(this._airTop||py)-this.pos.y; this._airTop=null;
    if(drop>3){ const k=Math.min(1.5,drop/10); dust(this.pos.x,this.pos.z,5+4*k,8); ring(this.pos.x,.3,this.pos.z,8+8*k,0xd8c8b0,.35); if(HV.cam){ game.shake=Math.max(game.shake||0,.4+.5*k); hvBass(.5+.5*k); } } }
   if(!this.onGround) this._airTop=Math.max(this._airTop==null?this.pos.y:this._airTop,this.pos.y);
@@ -9110,7 +9091,7 @@ function hvRumble(ms){ if(!HV.cam||!navigator.vibrate) return; try{ navigator.vi
   return r; }; }
 
 // ---- ⚙ menu: HEAVY FEEL (NEW) switches ----
-const HVS=[['HIT WEIGHT','weight'],['WIND-UP','windup'],['MOMENTUM','momentum'],['SENT FLYING','flying'],['CAMERA + RUMBLE','cam'],['BIGGER','bigger']];
+const HVS=[['MOMENTUM','momentum'],['SENT FLYING','flying'],['CAMERA + RUMBLE','cam'],['BIGGER','bigger']];
 function hvUI(){ const m=el('sbMenu'); if(!m||m.querySelector('[data-hv]')) return; const kit=el('sbKit'); if(!kit) return;
  const d=document.createElement('div'); d.className='sec';
  d.innerHTML=`<div class="lbl">HEAVY FEEL (NEW · SANDBOX 25) — tap to turn each part off and compare</div><div class="row">${HVS.map((c,i)=>`<button data-hv="${i}">${c[0]}</button>`).join('')}<button data-hv="all">ALL OFF / ON</button></div>`;
@@ -11256,6 +11237,262 @@ function pkpTick(dt){ if(!(dt>0)) return; try{ pkpAura(game.p,dt); pkpAura(game.
 { const o=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){ if(PKP.on&&src&&src._rageUntil>game.time&&dmg>0) dmg*=PKP.rage; return o.call(this,src,dmg,kb,launch,cont,dir); }; }
 { const o=makeCity; makeCity=function(){ pkpClear(); o(); }; }
 { const o=updateCamera; updateCamera=function(dt){ o(dt); try{ pkpTick(dt); }catch(e){ console.error(e); } }; }
+
+/* =====================================================================
+   SANDBOX 36 (Nov 30, 2026): CORE 2, the new combat core. Sandbox only.
+   MajorasPride: "change the fighting engine" > swap the combat core, keep everything else (titans, city,
+   camera, ultimates). "slow, realistic throws and punches, the feel of giants going through the city."
+   Before: how a hit felt was decided by a stack of patches (combo feel, hit-pause fix, heavy feel), each one
+   wrapping the last. Now ONE MOVE SHEET decides it. Every move of every titan has its own row:
+     wind   how much longer the wind-up takes (1 = the move's own speed)
+     rec    recovery after the hit; whiff = extra recovery when it misses (commitment)
+     dmg / kb / ln   damage, push and launch multipliers
+     stop / shake    hit pause (seconds) and camera shake
+     lean   how far the body loads back before the hit and follows through after
+     armor  1 = light hits don't knock you out of this move's wind-up
+   A row = its class row (light / medium / heavy) x its titan's weight x its own tuning (C2_TUNE).
+   Three dials scale the whole sheet: SLOWER (wind-up), HEAVIER (pause + shake), FARTHER (push).
+   Also here: COUNTER HIT (catch them winding up = they go flying) and THROUGH THE CITY (a titan sent
+   flying plows through buildings instead of stopping on them).
+   CORE 2 off = the game's own feel (v8.5), to compare.
+   ===================================================================== */
+const C2={on:true, slow:1, weight:1, fly:1, rows:{}, _mute:false};
+const C2_CLASS={
+ light: {wind:1,   rec:1,    whiff:1,   dmg:.85, kb:1,   ln:1,   stop:.03, shake:.45, lean:0,   armor:0},
+ medium:{wind:1.2, rec:1.05, whiff:1.1, dmg:1,   kb:1.1, ln:1,   stop:.06, shake:.9,  lean:.06, armor:0},
+ heavy: {wind:1.5, rec:1.15, whiff:1.4, dmg:1.2, kb:1.3, ln:1.1, stop:.12, shake:1.4, lean:.11, armor:1}};
+// how much mass each titan carries (multiplies its rows)
+const C2_TITAN={infernoth:{wind:1.12,kb:1.15,stop:1.15,shake:1.15}, ashvin:{wind:.95,kb:.95}, voidmaw:{wind:1.08,kb:1.1}};
+// per-move tuning on top ("!" = the last hit of a combo string)
+const C2_TUNE={
+ 'valor:vbash':{kb:1.4,stop:.09}, 'valor:swordthrust':{wind:1.35,kb:1.5}, 'valor:risingslash':{ln:1.2},
+ 'valor:bjab':{wind:.95,stop:.025}, 'valor:thook':{wind:1.3,stop:.1,kb:1.3}, 'valor:bjab!':{kb:1.7,stop:.14},
+ 'valor:vslash!':{kb:1.7,stop:.14},
+ 'infernoth:ktailwhip':{wind:1.45,kb:1.6,stop:.12,shake:1.3}, 'infernoth:kjaw':{wind:1.6}, 'infernoth:kstomp':{wind:1.5,stop:.14,shake:1.8},
+ 'infernoth:kbite!':{kb:1.7,stop:.15,shake:1.6},
+ 'ashvin:asSlam':{wind:1.4,stop:.13,shake:1.5}, 'ashvin:amSpike':{wind:1.6,ln:1.25},
+ 'ashvin:amLight':{wind:1.15,dmg:.95,stop:.045}, 'ashvin:asLight!':{kb:1.6}, 'ashvin:amLight!':{kb:1.7,stop:.14}};
+const C2_SKIP=['ultimate','super','stance','grabthrow','c2lock','c2heave'];
+
+function c2Make(defId,id,cls,end){ const key=defId+':'+id+(end?'!':''), r=Object.assign({cls,id,key},C2_CLASS[cls]), T=C2_TITAN[defId], U=C2_TUNE[key];
+ if(T) for(const k in T) r[k]*=T[k];
+ if(U) Object.assign(r,U);
+ return C2.rows[key]=r; }
+// every move a titan owns gets its row up front (so the sheet in the menu is complete)
+function c2Build(def){ if(!def||!def.stances) return; const slot={J:'light',M:'medium',K:'heavy',L:'medium',air:'heavy'}, add=(id,cls,end)=>{ if(MOVES[id]&&!C2.rows[def.id+':'+id+(end?'!':'')]) c2Make(def.id,id,cls,end); };
+ def.stances.forEach((F,i)=>{ for(const k in slot) if(F[k]){ add(F[k],slot[k]); if(HEAVYSET[F[k]]) HEAVYSET[F[k]].forEach(x=>add(x,'heavy')); }
+  const T=STRINGS[def.id+':'+i]; if(T) for(const k in T){ const e=T[k]; if(e.end) add(e.id,'heavy',true); else add(e.id,k.endsWith('H')?'heavy':k.endsWith('M')?'medium':'light'); } });
+ const sk=(SKILLS[def.id]||[]).concat(...((typeof SKILLS_ST!=='undefined'&&SKILLS_ST[def.id])||[])); sk.forEach(S=>S&&add(S.id,'medium')); }
+function c2Live(f,a){ return C2.on&&a&&f&&f.def&&f!==HZ&&!CINE.on&&!C2_SKIP.includes(a.id)&&!!MOVES[a.id]; }
+function c2Row(f,a){ return C2.rows[f.def.id+':'+a.id+(a.end?'!':'')]||c2Make(f.def.id,a.id,a.end?'heavy':feelClass({atk:a,F:f.F}),a.end); }
+function c2WindingUp(f){ const a=f.atk; return c2Live(f,a)&&a.hitAt!=null&&!a.hit&&a.t<a.hitAt; }
+
+// ---- Core 2 owns the hit pause: while it handles a hit, the game's own (stacking) pause setters are muted ----
+{ const d=Object.getOwnPropertyDescriptor(game,'hitStop');
+  Object.defineProperty(game,'hitStop',{configurable:true, get:d.get, set(v){ if(C2._mute&&v>d.get.call(game)) return; d.set.call(game,v); }});
+  C2.stop=v=>{ const on=FLOW.on; FLOW.on=false; d.set.call(game,Math.max(d.get.call(game),v)); FLOW.on=on; }; }
+
+// ---- timing: wind-up, recovery and whiff recovery come from the row ----
+{ const oU=FP.updateAtk; FP.updateAtk=function(dt){ const a=this.atk;
+  if(!c2Live(this,a)||a.hitAt==null) return oU.call(this,dt);
+  const r=c2Row(this,a), before=a.t, k=a.t<a.hitAt?1/(r.wind*C2.slow):1/(r.rec*(a.landed?1:r.whiff));
+  oU.call(this,dt*k);
+  if(this.atk===a&&before<a.hitAt&&a.t>=a.hitAt&&r.lean) this._ft={t:0,big:r.lean/.11}; }; }   // follow-through starts
+
+// ---- the hit: damage, push, pause, shake, armor, counter hit ----
+{ const oTH=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){
+  const a=src&&src.atk;
+  if(cont||!c2Live(src,a)||Math.hypot(src.pos.x-this.pos.x,src.pos.z-this.pos.z)>34*(src.scale||1)) return oTH.call(this,src,dmg,kb,launch,cont,dir);   // far away = a projectile, not this move
+  const r=c2Row(src,a), mine=this.atk, mr=c2WindingUp(this)?c2Row(this,mine):null, hp0=this.hp, s0=game.shake||0, st0=this.stun;
+  const armored=mr&&mr.armor&&r.cls==='light', counter=mr&&!armored&&r.cls!=='light'&&!this.blocking;
+  dmg*=r.dmg; kb*=r.kb*C2.fly; if(launch) launch*=r.ln;
+  if(counter){ dmg*=1.15; kb=Math.max(kb*1.5,62); launch=Math.max(launch||0,14); }
+  C2._mute=true; let ret; try{ ret=oTH.call(this,src,dmg,kb,launch,cont,dir); } finally{ C2._mute=false; }
+  if(this.hp>=hp0) return ret;
+  const blk=this.blocking, huge=kb>=60||launch>=20, w=C2.weight;
+  C2.stop((blk?.4:1)*r.stop*w*(huge?1.4:1));
+  const ds=(game.shake||0)-s0; if(ds>0) game.shake=s0+ds*r.shake*w;
+  if(armored&&!this.dead){ this.atk=mine; this.stun=st0; }                       // heavy wind-up shrugs off a light hit
+  const seen=src===game.p||this===game.p||game.vs2;
+  if(!blk&&(r.cls==='heavy'||huge)){ HV.punch=Math.max(HV.punch,huge?1.6:1); hvBass(huge?1.6:1); if(seen) hvRumble(huge?70:40); } else if(seen) hvRumble(r.cls==='medium'?18:8);
+  if(huge&&!blk){ this._c2fly=game.time; this._c2pow=1.6; if(HV.flying) HV.slowT=Math.max(HV.slowT,.28); }
+  if(counter&&!this.dead&&seen) toast('COUNTER HIT!','#ff6b6b',800);
+  return ret; }; }
+
+// ---- THROUGH THE CITY: a titan sent flying plows through what it hits ----
+{ const oB=bContact; bContact=function(f,b,dt){
+  if(C2.on&&f._c2fly!=null&&game.time-f._c2fly<1.4&&f.kb&&f.kb.length()>13&&b.alive&&b.h<f.chest().y*3){ const l=f.kb.length();
+   if(bHit(b,(f._c2pow||1.6)*l*C2.fly,f.kb.x/l,f.kb.z/l,f.pos.y+4,f,f.pos.x,f.pos.z)){ f.kb.multiplyScalar(.72); game.shake=Math.max(game.shake,.9); hvBass(1.3); hvRumble(50);
+    if(HV.flying) HV.slowT=Math.max(HV.slowT,.25); toast('THROUGH THE BUILDING!','#ffb347',900); return true; } }
+  return oB(f,b,dt); }; }
+
+// ---- the body shows the weight: lean back loading the hit, lean in through it ----
+{ const oA=v8Anim; v8Anim=function(f,dt){ oA(f,dt); if(!f.root||CINE.on) return;
+  let off=0; const a=f.atk;
+  if(C2.on&&!f.grabbedBy&&!f.flying){
+   if(c2WindingUp(f)){ const r=c2Row(f,a); if(r.lean) off=-r.lean*Math.sin(Math.min(1,a.t/a.hitAt)*Math.PI*.5); }
+   if(f._ft){ f._ft.t+=dt; const q=f._ft.t/.32; if(q>=1) f._ft=null; else off+=Math.sin(q*Math.PI)*.14*f._ft.big; } }
+  f.root.rotation.x+=off-(f._c2Off||0); f._c2Off=off; }; }
+
+// ---- ⚙ menu: CORE 2 switch, dials, and the move sheet for whoever you play ----
+const C2_DIALS=[['SLOWER','slow'],['HEAVIER','weight'],['FARTHER','fly']];
+function c2UI(){ const m=el('sbMenu'); if(!m||el('c2Sec')) return; const kit=el('sbKit'); if(!kit) return;
+ const d=document.createElement('div'); d.className='sec'; d.id='c2Sec';
+ d.innerHTML=`<div class="lbl">CORE 2 (NEW · SANDBOX 36) — one move sheet runs every hit</div>
+  <div class="row" id="c2Sw"></div>
+  <div class="row">${C2_DIALS.map(c=>`<span style="margin-right:10px;white-space:nowrap">${c[0]} <button data-c2d="${c[1]}" data-s="-1">−</button> <b data-c2v="${c[1]}"></b> <button data-c2d="${c[1]}" data-s="1">+</button></span>`).join('')}</div>
+  <div class="lbl" style="margin-top:6px">MOVE SHEET (tap L/M/H to change a move's class · − + changes its wind-up)</div><div id="c2Sheet" style="font-size:11px;line-height:1.9"></div>`;
+ kit.closest('.sec').parentNode.insertBefore(d,kit.closest('.sec'));
+ d.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(!b) return; e.preventDefault(); e.stopPropagation(); const D=b.dataset;
+  if(D.c2sw){ const S=C2_SW.find(s=>s[0]===D.c2sw); S[2](!S[1]()); toast(S[0]+': '+(S[1]()?'ON':'OFF'),'#7fd4ff',800); }
+  else if(D.c2d){ C2[D.c2d]=clamp(Math.round((C2[D.c2d]+.1*D.s)*10)/10,.5,2); }
+  else if(D.c2c){ const r=C2.rows[D.c2c], n=['light','medium','heavy'][(['light','medium','heavy'].indexOf(r.cls)+1)%3]; c2Make(r.key.split(':')[0],r.id,n,r.key.endsWith('!')); }
+  else if(D.c2w){ const r=C2.rows[D.c2w]; r.wind=clamp(Math.round((r.wind+.1*D.s)*100)/100,.6,3); }
+  c2Sync(); }); }
+const C2_SW=[['CORE 2',()=>C2.on,v=>{ C2.on=v; }]];   // lock-up and brace + clash add their switches here
+function c2Sync(){ const sw=el('c2Sw'); if(!sw) return;
+ sw.innerHTML=C2_SW.map(s=>`<button data-c2sw="${s[0]}" class="${s[1]()?'on':''}">${s[0]}</button>`).join('');
+ document.querySelectorAll('[data-c2v]').forEach(b=>b.textContent='×'+C2[b.dataset.c2v].toFixed(1));
+ const p=game.p, sh=el('c2Sheet'); if(!p||!sh) return; c2Build(p.def);
+ sh.innerHTML=Object.values(C2.rows).filter(r=>r.key.startsWith(p.def.id+':')).map(r=>`<div><button data-c2c="${r.key}" style="min-width:26px;padding:2px 5px">${r.cls[0].toUpperCase()}</button> ${MOVES[r.id].name}${r.key.endsWith('!')?' (combo ender)':''} · wind <button data-c2w="${r.key}" data-s="-1" style="padding:2px 6px">−</button> ×${r.wind.toFixed(2)} <button data-c2w="${r.key}" data-s="1" style="padding:2px 6px">+</button> · push ×${r.kb.toFixed(2)} · pause ${r.stop.toFixed(2)}s</div>`).join(''); }
+{ const oS=sbStart; sbStart=function(){ oS(); for(const f of [game.p,game.e]) if(f) c2Build(f.def); c2UI(); c2Sync(); }; }
+{ const oS=sbSync; sbSync=function(){ oS(); c2UI(); c2Sync(); }; }
+
+/* =====================================================================
+   SANDBOX 37 (Nov 30, 2026): LOCK-UP + THROWS. Sandbox only, needs CORE 2 on.
+   MajorasPride: "slow, realistic throws", "big throw through city monster game" (Pacific Rim, Godzilla).
+   GRAB right in front of the rival, both on the ground = the two titans LOCK UP (collar and elbow).
+   - STRUGGLE: mash any attack button. The bar shows who is winning. Whoever is ahead shoves the other
+     backward through the city (buildings behind them break).
+   - WIN (bar full, or ahead when the 3.2 s are up): a slow HEAVE. The winner lifts the rival overhead, turns
+     toward the nearest building and throws them through it.
+   - Even when time is up: BREAK, both pushed apart.
+   Farther away, GRAB is still each titan's own grab move (unchanged). CPU titans start lock-ups too.
+   ===================================================================== */
+const LK={on:true, s:null, dur:3.2, heave:1.15};
+C2_SW.push(['LOCK-UP + THROWS',()=>LK.on,v=>{ LK.on=v; }]);
+MOVES.c2lock={name:'Lock-Up',dur:99,moveMul:0}; MOVES.c2heave={name:'Titan Throw',dur:99,moveMul:0};
+POSES.c2lock=(k,p,e,f,a)=>{ const w=Math.sin(game.time*9)*.07; k.armL=-1.35+w; k.armR=-1.35-w; k.elL=k.elR=-.5; k.lean=.3+(a.push||0)*.14; };
+POSES.c2heave=(k,p,e,f,a)=>{ const q=Math.min(1,a.q/.6), out=a.q>.8; k.armL=k.armR=out?-1:lerp(-1.35,-2.9,q); k.elL=k.elR=-.2; k.lean=out?.45:lerp(.3,-.25,q); };
+
+function lkHuman(f){ return f.isPlayer&&!f.pilot||(game.vs2&&f===game.e); }
+function lkIdle(f){ return f===game.e&&!game.vs2&&SB.dummy!=='fight'; }   // the STAND / BLOCK dummy
+function lkCan(f){ const o=f.opp; if(!o||f.dead||o.dead||f.stun>0||game.state!=='fight'||f.rollT>0||f.grabbedBy||o.grabbedBy||o.hidden||o.flying||f.held||CINE.on) return false;
+ if(f.atk&&!LIGHT.includes(f.atk.id)&&f.atk.id!==f.F.J) return false;
+ if(game.time<(f._lkCd||0)||game.time<(o._lkCd||0)) return false;
+ if(f.pos.y-(f._floor||0)>2||o.pos.y-(o._floor||0)>2) return false;
+ const dx=o.pos.x-f.pos.x, dz=o.pos.z-f.pos.z;
+ return Math.hypot(dx,dz)<f.radius()+o.radius()+4.5&&Math.abs(angDiff(f.yaw,Math.atan2(dx,dz)))<1.1; }
+function lkStart(a,b){ const dx=b.pos.x-a.pos.x, dz=b.pos.z-a.pos.z, d=Math.hypot(dx,dz)||1;
+ const S=LK.s={a,b,t:0,push:0,ph:'lock',dx:dx/d,dz:dz/d,mx:(a.pos.x+b.pos.x)/2,mz:(a.pos.z+b.pos.z)/2,gap:a.radius()+b.radius()+1.5,sm:0};
+ for(const f of [a,b]){ if(f.beamOn) f.stopBeam(); if(f.held) f.dropHeld(); f.blocking=false; f.spin=0; f.kb.set(0,0,0); f.atk={id:'c2lock',t:0,dur:99,push:0}; }
+ Snd.grab(); Snd.thud(); game.shake=Math.max(game.shake,.7); C2.stop(.1); ring(S.mx,2,S.mz,12,0xffffff,.3); dust(S.mx,S.mz,6,8); banner('LOCK-UP!',700); lkBar(true); }
+function lkEnd(){ const S=LK.s; if(!S) return; LK.s=null; lkBar(false);
+ for(const f of [S.a,S.b]){ if(f.atk&&(f.atk.id==='c2lock'||f.atk.id==='c2heave')) f.atk=null; if(f.grabbedBy===S.a||f.grabbedBy===S.b) f.grabbedBy=null; f._lkCd=game.time+2.5; } }
+// how hard a titan pushes this frame (bar units)
+function lkMash(f,dt){ const I=f.inp||{}; let n=0;
+ if(lkHuman(f)){ for(const k of ['punch','heavy','special','grab']) if(I[k]>0){ I[k]=0; n+=.085; } }
+ else if(lkIdle(f)) n=SB.dummy==='block'?dt*.12:0;
+ else n=dt*(.3+.25*Math.random())*(game.cfg&&game.cfg.dmg||1);
+ return n*(f.kaiju?1.1:1); }
+function lkTick(S,dt){ const a=S.a, b=S.b; S.t+=dt;
+ if(a.dead||b.dead||game.state!=='fight'||!LK.on||!C2.on) return lkEnd();
+ if(S.ph==='lock'){
+  S.push=clamp(S.push+lkMash(a,dt)-lkMash(b,dt),-1,1); a.atk.push=S.push; b.atk.push=-S.push;
+  const v=S.push*7*dt; S.mx+=S.dx*v; S.mz+=S.dz*v;
+  const r=Math.hypot(S.mx,S.mz), lim=ARENA-S.gap; if(r>lim){ S.mx*=lim/r; S.mz*=lim/r; }
+  S.sm-=dt; if(S.sm<=0&&Math.abs(S.push)>.15){ S.sm=.22; const s=Math.sign(S.push), L=s>0?b:a;      // the one being shoved backs through buildings
+   smash(L.pos.x+S.dx*s*4,L.pos.z+S.dz*s*4,L.radius()+3,0,S.dx*s,S.dz*s,6,22+30*Math.abs(S.push)); dust(L.pos.x,L.pos.z,3,2); }
+  game.shake=Math.max(game.shake,.1+.12*Math.abs(S.push)); lkBarSet(S);
+  const done=Math.abs(S.push)>=1||S.t>=LK.dur;
+  if(done&&Math.abs(S.push)<.15){ for(const [x,s] of [[a,-1],[b,1]]){ x.kb.x+=S.dx*s*38; x.kb.z+=S.dz*s*38; x.stun=Math.max(x.stun,.35); } toast('BREAK!','#ffffff',700); Snd.block(); return lkEnd(); }
+  if(done){ const W=S.push>0?a:b, L=W===a?b:a; S.ph='heave'; S.t=0; S.W=W; S.L=L; lkBar(false);
+   // aim at the nearest standing building (that is the point: through the city). None near = straight ahead.
+   let best=null, bd=90; for(const c of city){ if(!c.alive) continue; const d=Math.hypot(c.x-W.pos.x,c.z-W.pos.z); if(d>W.radius()+6&&d<bd){ bd=d; best=c; } }
+   S.aim=best?Math.atan2(best.x-W.pos.x,best.z-W.pos.z):W.yaw;
+   W.atk={id:'c2heave',t:0,dur:99,q:0}; L.atk=null; L.grabbedBy=W; L.kb.set(0,0,0);
+   if(W.kaiju) Snd.roar(); else Snd.mech(); Snd.grab(); if(lkHuman(W)||lkHuman(L)) toast(lkHuman(W)?'YOU WON THE LOCK-UP!':'OUT-MUSCLED!','#ffd43b',900); } }
+ else { const W=S.W, L=S.L, H=LK.heave*C2.slow, q=S.t/H; if(W.atk&&W.atk.id==='c2heave') W.atk.q=q; else return lkEnd();   // the winner got hit out of it
+  W.yaw+=angDiff(S.aim,W.yaw)*Math.min(1,dt*4.5);
+  const fx=Math.sin(W.yaw), fz=Math.cos(W.yaw);
+  if(q<.8){ if(L.grabbedBy!==W) return lkEnd(); const k=ez(Math.min(1,q/.6)); L.pos.set(W.pos.x+fx*4*W.scale,W.pos.y+lerp(1,11*W.scale,k),W.pos.z+fz*4*W.scale); L.vy=0; L.stun=.5; L.kb.set(0,0,0); L.yaw=W.yaw+Math.PI; game.shake=Math.max(game.shake,.12); }
+  else if(!S.out){ S.out=1; if(L.grabbedBy===W){ L.grabbedBy=null; const pm=W.F.power*(W.isPlayer?1:game.cfg.dmg);
+    L.takeHit(W,20*pm,95*C2.fly,18,false,{x:fx,z:fz}); L._c2fly=game.time; L._c2pow=3;   // a throw plows through about three buildings
+    if(HV.flying) HV.slowT=Math.max(HV.slowT,.4); HV.punch=Math.max(HV.punch,1.6); hvBass(1.6); hvRumble(80); Snd.whoosh();
+    banner('THROWN THROUGH THE CITY!',900); News.add(`${W.def.name} WINS THE LOCK-UP AND THROWS ${L.def.name} THROUGH THE CITY!`,true,'gthrow',6); } }
+  if(q>=1) lkEnd(); } }
+
+// GRAB up close = lock-up (CPU titans in a real fight go for it now and then)
+{ const o=v8Input; v8Input=function(f,inp,dt){
+  if(LK.on&&C2.on&&!LK.s){ const want=inp.grab>0||(!lkHuman(f)&&!lkIdle(f)&&f.cpu&&Math.random()<dt*.35);
+   if(want&&lkCan(f)){ inp.grab=0; lkStart(f,f.opp); return; } }
+  return o(f,inp,dt); }; }
+// while locked: the game still runs the titan (timers, animation), then the lock decides where it stands
+{ const oU=FP.update; FP.update=function(dt,inp,opp){ const S=LK.s;
+  if(!S||(this!==S.a&&this!==S.b)) return oU.call(this,dt,inp,opp);
+  this.inp=inp; this.opp=opp; if(this===S.a) lkTick(S,dt);
+  if(LK.s!==S) return oU.call(this,dt,inp,opp);
+  if(S.ph==='heave'&&this===S.L) return oU.call(this,dt,inp,opp);        // carried: the game's own "grabbed" handling
+  const m0=inp.mx, z0=inp.mz, b0=inp.block; for(const k of BUFF) inp[k]=0; inp.mx=inp.mz=0; inp.block=false;   // lkMash already counted the presses
+  const x=this.pos.x, z=this.pos.z, yaw=this.yaw; this.stun=0;
+  const r=oU.call(this,dt,inp,opp);
+  inp.mx=m0; inp.mz=z0; inp.block=b0;
+  if(LK.s===S&&this.atk&&(this.atk.id==='c2lock'||this.atk.id==='c2heave')){
+   if(S.ph==='lock'){ const s=this===S.a?-1:1; this.pos.x=S.mx+S.dx*s*S.gap/2; this.pos.z=S.mz+S.dz*s*S.gap/2; this.yaw=Math.atan2(-S.dx*s,-S.dz*s); }
+   else { this.pos.x=x; this.pos.z=z; }
+   this.kb.set(0,0,0); this.root.position.x=this.pos.x; this.root.position.z=this.pos.z; this.root.rotation.y=this.yaw; }
+  else if(LK.s===S&&S.ph==='lock') lkEnd();                              // someone was knocked out of the lock
+  return r; }; }
+
+// the struggle bar
+function lkBar(on){ let d=el('lkBar'); if(!d){ d=document.createElement('div'); d.id='lkBar';
+  d.style.cssText="position:fixed;left:50%;top:17%;transform:translateX(-50%);z-index:24;width:min(64vw,420px);text-align:center;font:12px/1.4 'Russo One',sans-serif;letter-spacing:1px;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000";
+  d.innerHTML='<div id="lkTxt">LOCK-UP! MASH ATTACK</div><div style="height:12px;border:2px solid #fff;border-radius:7px;background:#ff6b6b;overflow:hidden"><div id="lkFill" style="height:100%;width:50%;background:#7fd4ff"></div></div>'; document.body.appendChild(d); }
+ d.style.display=on?'block':'none'; }
+function lkBarSet(S){ const mine=S.b===game.p?-S.push:S.push, f=el('lkFill'); if(f) f.style.width=(50+50*mine)+'%'; }   // blue = you
+
+/* =====================================================================
+   SANDBOX 38 (Nov 30, 2026): BRACE + CLASH. Sandbox only, needs CORE 2 on.
+   MajorasPride picked these fight tools on Nov 13 ("Brace + Clash"); built now on the Core 2 move sheet.
+   BRACE: hold BLOCK and stand still for a moment = feet planted (dust ring, "BRACED").
+     - light and medium hits barely move you, and the attacker BOUNCES OFF (short stagger, pushed back)
+     - a heavy BREAKS the brace: no bounce, you stagger, but you still aren't launched
+     Move and the brace is gone. (Normal block is unchanged.)
+   CLASH: two medium / heavy hits meeting head-on.
+     - same class: CLASH! Shockwave, both titans skid apart, buildings around them take the blast
+     - heavy vs medium: the heavy goes THROUGH (the Core 2 counter hit)
+   ===================================================================== */
+const BC={on:true, t:.3};
+C2_SW.push(['BRACE + CLASH',()=>BC.on,v=>{ BC.on=v; }]);
+function bcBraced(f){ return BC.on&&C2.on&&f._brT>=BC.t&&f.blocking; }
+function bcFacing(f,o,arc){ return Math.abs(angDiff(f.yaw,Math.atan2(o.pos.x-f.pos.x,o.pos.z-f.pos.z)))<arc; }
+
+{ const oU=FP.update; FP.update=function(dt,inp,opp){ const r=oU.call(this,dt,inp,opp);
+  const plant=BC.on&&C2.on&&this.blocking&&this.onGround&&!this.atk&&!this.dead&&(this.moveAmt||0)<.15, was=this._brT||0;
+  this._brT=plant?was+dt:0;
+  if(plant&&was<BC.t&&this._brT>=BC.t){ ring(this.pos.x,.3,this.pos.z,this.radius()+4,0x88ccff,.35); dust(this.pos.x,this.pos.z,this.radius(),5); Snd.thud(); if(this.isPlayer) toast('BRACED','#88ccff',500); }
+  return r; }; }
+
+{ const oTH=FP.takeHit; FP.takeHit=function(src,dmg,kb,launch,cont,dir){
+  const a=src&&src.atk;
+  if(!BC.on||cont||!c2Live(src,a)||Math.hypot(src.pos.x-this.pos.x,src.pos.z-this.pos.z)>34*(src.scale||1)) return oTH.call(this,src,dmg,kb,launch,cont,dir);
+  const r=c2Row(src,a), m=this.atk;
+  // CLASH: my own medium / heavy is about to land (or just did) and we face each other
+  if(r.cls!=='light'&&c2Live(this,m)&&m.hitAt!=null&&m.t>=m.hitAt-.2&&m.t<=m.hitAt+.08&&c2Row(this,m).cls===r.cls&&bcFacing(this,src,1.2)&&bcFacing(src,this,1.2)){
+   const mid=this.chest().lerp(src.chest(),.5), big=r.cls==='heavy'?1.4:1;
+   burst(mid,0xffffff,40,26); burst(mid,0xffd43b,22,18); ring(mid.x,mid.y,mid.z,14*big,0xffffff,.35); ring(mid.x,.4,mid.z,22*big,0xffd43b,.5);
+   smash(mid.x,mid.z,12*big,0,0,0,mid.y,40*big); dust(mid.x,mid.z,8,10); Snd.tone('square',2000,500,.2,.12); Snd.block(); Snd.boom&&Snd.boom();
+   for(const [x,y] of [[this,src],[src,this]]){ const dx=x.pos.x-y.pos.x, dz=x.pos.z-y.pos.z, d=Math.hypot(dx,dz)||1; x.kb.x+=dx/d*42*big*C2.fly; x.kb.z+=dz/d*42*big*C2.fly; if(x.beamOn) x.stopBeam(); x.atk=null; x.stun=Math.max(x.stun,.3); }
+   C2.stop(.16*big*C2.weight); game.shake=Math.max(game.shake,.9*big); HV.punch=Math.max(HV.punch,1.3); hvBass(1.5); hvRumble(60); if(HV.flying) HV.slowT=Math.max(HV.slowT,.3);
+   banner('CLASH!',700); return; }
+  // BRACE
+  if(bcBraced(this)&&bcFacing(this,src,1.5)){ const heavy=r.cls==='heavy';
+   const ret=oTH.call(this,src,dmg,kb*(heavy?.5:.15),0,cont,dir);
+   if(heavy){ this._brT=0; this.stun=Math.max(this.stun,.5); if(this.isPlayer||src.isPlayer) toast('BRACE BROKEN!','#ffd43b',700); }
+   else if(!src.dead){ const dx=src.pos.x-this.pos.x, dz=src.pos.z-this.pos.z, d=Math.hypot(dx,dz)||1; src.kb.x+=dx/d*16; src.kb.z+=dz/d*16; src.atk=null; src.stun=Math.max(src.stun,.3);
+    dust(this.pos.x,this.pos.z,this.radius(),3); if(this.isPlayer||src.isPlayer) toast('BOUNCED OFF!','#88ccff',600); }
+   return ret; }
+  return oTH.call(this,src,dmg,kb,launch,cont,dir); }; }
 
 </script>
 <!-- SANDBOX END -->
