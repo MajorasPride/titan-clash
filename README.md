@@ -12,5 +12,5 @@ A 3D mech vs kaiju brawler for phone and PC, made by MajorasPride with Claude.
 **The rule:** new mechanics go into the sandbox first. Only what MajorasPride OKs moves into the game. Nothing is ever deleted: every version stays in this repo's history.
 
 - Plan, ideas, bugs and build log: the "Titan Clash Game Plan" Google Doc.
-- New chat with Claude: read `game/README-NEXT-CHAT.md` and `sandbox/SANDBOX.md` first.
+- New chat with Claude: read `AGENTS.md` first.
 - Old versions and archives from before this repo (v7.3 zip, old titans, old maps) are in MajorasPride's Google Drive.
